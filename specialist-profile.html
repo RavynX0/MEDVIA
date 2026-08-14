@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Specialist Profile - MEDVIA</title>
+<link rel="stylesheet" href="css/styles.css" />
+</head>
+<body data-page="find-care">
+<div class="layout">
+  <aside class="sidebar" id="sidebar"></aside>
+  <div class="main">
+    <header id="mobile-header"></header>
+    <main class="page" id="main" style="display:none;">
+      <a class="label-md" href="find-care.html" style="display:inline-flex;align-items:center;gap:8px;font-weight:600;">
+        <span data-icon="arrow-left" data-icon-class="icon-sm"></span> Back to search
+      </a>
+
+      <div class="grid-2-1">
+        <div class="stack-lg">
+          <section class="card card-pad">
+            <div class="row-between" style="align-items:flex-start;">
+              <div class="row" style="gap:16px;">
+                <span class="avatar avatar-xl" id="sp-avatar"></span>
+                <div>
+                  <h1 class="headline-md" id="sp-name"></h1>
+                  <p class="text-primary" id="sp-specialty" style="font-weight:500;"></p>
+                  <p class="label-md muted" id="sp-hospital"></p>
+                </div>
+              </div>
+              <span id="sp-badge"></span>
+            </div>
+          </section>
+
+          <section class="card card-pad">
+            <h3 class="headline-sm" style="margin-bottom:12px;">Details</h3>
+            <div class="stack" style="gap:12px;">
+              <div class="row" style="align-items:flex-start;">
+                <span data-icon="map-pin"></span>
+                <div><p class="label-md">Location</p><p class="muted" id="sp-country"></p></div>
+              </div>
+              <div class="row" style="align-items:flex-start;">
+                <span data-icon="translate"></span>
+                <div><p class="label-md">Languages</p><p class="muted" id="sp-languages"></p></div>
+              </div>
+              <div class="row" style="align-items:flex-start;">
+                <span data-icon="clock"></span>
+                <div><p class="label-md">Next Available</p><p class="muted" id="sp-next"></p></div>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <section class="card card-pad">
+          <h3 class="headline-sm" style="margin-bottom:16px;">Request an Appointment</h3>
+          <form id="book-form" class="stack">
+            <div class="field">
+              <label for="date">Preferred date</label>
+              <input class="input" id="date" type="date" required />
+            </div>
+            <div class="field">
+              <label for="time">Preferred time</label>
+              <input class="input" id="time" type="time" required />
+            </div>
+            <div class="field">
+              <label for="type">Appointment type</label>
+              <div class="select-wrap">
+                <select class="select" id="type">
+                  <option>In-person</option>
+                  <option>Online</option>
+                </select>
+                <span class="icon" data-icon="chevron-down"></span>
+              </div>
+            </div>
+            <div class="field">
+              <label for="reason">Reason for visit</label>
+              <textarea class="textarea" id="reason" placeholder="Briefly describe what you'd like to be seen for..." required></textarea>
+            </div>
+            <button class="btn btn-primary btn-block" type="submit">Request Appointment</button>
+            <p class="label-sm muted" style="font-weight:400;">The specialist will confirm your appointment. You'll see its status in "My Appointments".</p>
+          </form>
+        </section>
+      </div>
+    </main>
+
+    <main class="page" id="not-found" style="display:none;">
+      <div class="empty-state">
+        <p>We couldn't find that specialist.</p>
+        <a class="btn btn-primary btn-sm" href="find-care.html">Back to Search</a>
+      </div>
+    </main>
+  </div>
+</div>
+<nav id="bottom-nav"></nav>
+
+<script src="js/icons.js"></script>
+<script src="js/store.js"></script>
+<script src="js/app.js"></script>
+<script src="js/patient.js"></script>
+<script>
+(function () {
+  var patient = Patient.requireAuth();
+  if (!patient) return;
+  Patient.renderShell(patient);
+
+  var id = App.param('id');
+  var s = id ? Store.specialist(id) : null;
+
+  if (!s) { App.$('#not-found').style.display = 'block'; return; }
+  App.$('#main').style.display = 'block';
+
+  App.$('#sp-avatar').textContent = App.initials(s.name);
+  App.$('#sp-name').textContent = s.name;
+  App.$('#sp-specialty').textContent = s.specialty;
+  App.$('#sp-hospital').textContent = s.hospital;
+  App.$('#sp-country').textContent = s.country;
+  App.$('#sp-languages').textContent = s.languages;
+  App.$('#sp-next').textContent = App.fmtDate(s.nextAvailable);
+  App.$('#sp-badge').innerHTML = s.verified
+    ? '<span class="verify-badge verify-badge--verified">' + icon('verified', 'icon-sm') + ' Verified Provider</span>'
+    : '<span class="verify-badge verify-badge--pending">' + icon('clock', 'icon-sm') + ' Verification Pending</span>';
+
+  App.$('#book-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var appt = {
+      id: Store.uid('a'),
+      patientId: patient.id,
+      date: App.$('#date').value,
+      time: App.$('#time').value,
+      type: App.$('#type').value,
+      reason: App.$('#reason').value,
+      specialty: s.specialty,
+      providerName: s.name,
+      status: 'Pending'
+    };
+    Store.add('appointments', appt);
+    App.toast('Appointment requested with ' + s.name + '.');
+    location.href = 'patient-appointments.html';
+  });
+})();
+</script>
+</body>
+</html>

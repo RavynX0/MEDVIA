@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Find a Specialist - MEDVIA</title>
+<link rel="stylesheet" href="css/styles.css" />
+</head>
+<body data-page="find-care">
+<div class="layout">
+  <aside class="sidebar" id="sidebar"></aside>
+  <div class="main">
+    <header id="mobile-header"></header>
+    <main class="page">
+      <section class="page-header">
+        <div>
+          <h2 class="headline-lg" style="margin-bottom:4px;">Find a Specialist</h2>
+          <p class="muted">Every provider below has passed MEDVIA's credential verification.</p>
+        </div>
+      </section>
+
+      <section class="row wrap" style="gap:12px;">
+        <div class="search-box">
+          <span class="icon" data-icon="search"></span>
+          <input class="input" id="search-input" placeholder="Search by name, specialty, or hospital..." />
+        </div>
+        <div class="select-wrap" style="max-width:220px;">
+          <select class="select" id="specialty-filter">
+            <option value="">All specialties</option>
+          </select>
+          <span class="icon" data-icon="chevron-down"></span>
+        </div>
+      </section>
+
+      <section class="entity-grid" id="results" style="margin-top:8px;"></section>
+    </main>
+  </div>
+</div>
+<nav id="bottom-nav"></nav>
+
+<script src="js/icons.js"></script>
+<script src="js/store.js"></script>
+<script src="js/app.js"></script>
+<script src="js/patient.js"></script>
+<script>
+(function () {
+  var patient = Patient.requireAuth();
+  if (!patient) return;
+  Patient.renderShell(patient);
+
+  var specialists = Store.list('specialists');
+  var specialtyFilter = App.$('#specialty-filter');
+  var specialties = [];
+  specialists.forEach(function (s) { if (specialties.indexOf(s.specialty) === -1) specialties.push(s.specialty); });
+  specialties.sort().forEach(function (s) {
+    specialtyFilter.insertAdjacentHTML('beforeend', '<option>' + App.esc(s) + '</option>');
+  });
+
+  var initialQuery = App.param('q') || '';
+  App.$('#search-input').value = initialQuery;
+
+  function render() {
+    var q = App.$('#search-input').value.trim().toLowerCase();
+    var spec = specialtyFilter.value;
+    var results = specialists.filter(function (s) {
+      if (spec && s.specialty !== spec) return false;
+      if (!q) return true;
+      var hay = (s.name + ' ' + s.specialty + ' ' + s.hospital + ' ' + s.country).toLowerCase();
+      return hay.indexOf(q) !== -1;
+    });
+
+    var container = App.$('#results');
+    if (!results.length) {
+      container.innerHTML = '<div class="empty-state" style="grid-column:1/-1;">' + icon('search') + '<p>No specialists match your search.</p></div>';
+      return;
+    }
+    container.innerHTML = results.map(function (s) {
+      var badge = s.verified
+        ? '<span class="verify-badge verify-badge--verified">' + icon('verified', 'icon-sm') + ' Verified</span>'
+        : '<span class="verify-badge verify-badge--pending">' + icon('clock', 'icon-sm') + ' Pending</span>';
+      return '<div class="entity-card">' +
+        '<div class="row-between"><div class="entity-icon">' + icon('user') + '</div>' + badge + '</div>' +
+        '<h3 class="headline-sm">' + App.esc(s.name) + '</h3>' +
+        '<p class="label-md muted" style="font-weight:400;">' + App.esc(s.specialty) + ' · ' + App.esc(s.hospital) + '</p>' +
+        '<div class="row label-sm muted" style="gap:6px;font-weight:400;">' + icon('map-pin', 'icon-sm') + '<span>' + App.esc(s.country) + '</span></div>' +
+        '<div class="row label-sm muted" style="gap:6px;font-weight:400;">' + icon('translate', 'icon-sm') + '<span>' + App.esc(s.languages) + '</span></div>' +
+        '<a class="btn btn-outline btn-sm" href="specialist-profile.html?id=' + s.id + '">View Profile</a>' +
+        '</div>';
+    }).join('');
+  }
+
+  var t;
+  App.$('#search-input').addEventListener('input', function () { clearTimeout(t); t = setTimeout(render, 150); });
+  specialtyFilter.addEventListener('change', render);
+  render();
+})();
+</script>
+</body>
+</html>

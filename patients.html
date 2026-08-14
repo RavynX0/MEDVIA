@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Patients - MEDVIA</title>
+<link rel="stylesheet" href="css/styles.css" />
+</head>
+<body data-page="patients">
+<div class="layout">
+  <aside class="sidebar" id="sidebar"></aside>
+
+  <div class="main">
+    <header id="mobile-header"></header>
+
+    <main class="page">
+      <section class="page-header">
+        <div>
+          <h1 class="headline-lg" style="margin-bottom:4px;">Patients</h1>
+          <p class="muted">View and manage your patients.</p>
+        </div>
+        <div class="actions">
+          <button class="btn btn-primary" id="add-patient-btn"><span data-icon="user-plus"></span> Add Patient</button>
+        </div>
+      </section>
+
+      <!-- Search and filters -->
+      <section class="row wrap">
+        <div class="search-box">
+          <span data-icon="search"></span>
+          <input class="input" id="patient-search" type="text" placeholder="Search by name, ID, or condition..." />
+        </div>
+        <div class="row" id="status-filters">
+          <button class="pill active" data-status="">All</button>
+          <button class="pill" data-status="Active">Active</button>
+          <button class="pill" data-status="Follow-up">Follow-up needed</button>
+          <button class="pill" data-status="Inactive">Inactive</button>
+        </div>
+      </section>
+
+      <!-- Patients table -->
+      <section class="card">
+        <div class="table-wrap">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Patient Name &amp; ID</th>
+                <th>Next Appointment</th>
+                <th>Last Visit</th>
+                <th>Status</th>
+                <th class="text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody id="patients-tbody"></tbody>
+          </table>
+        </div>
+        <div class="table-footer">
+          <span id="patients-count"></span>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+<nav id="bottom-nav"></nav>
+
+<!-- Add patient dialog -->
+<dialog class="modal" id="add-patient-modal">
+  <form method="dialog" id="add-patient-form">
+    <div class="modal-header">
+      <h3 class="headline-sm">Add Patient</h3>
+      <button class="icon-btn" type="button" data-close><span data-icon="x"></span></button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="field span-2">
+          <label for="np-name">Full name</label>
+          <input class="input" id="np-name" required placeholder="e.g. Jane Doe" />
+        </div>
+        <div class="field">
+          <label for="np-dob">Date of birth</label>
+          <input class="input" id="np-dob" type="date" required />
+        </div>
+        <div class="field">
+          <label for="np-gender">Gender</label>
+          <div class="select-wrap">
+            <select class="select" id="np-gender">
+              <option>Female</option>
+              <option>Male</option>
+              <option>Other</option>
+            </select>
+            <span data-icon="chevron-down"></span>
+          </div>
+        </div>
+        <div class="field">
+          <label for="np-phone">Phone</label>
+          <input class="input" id="np-phone" placeholder="(555) 000-0000" />
+        </div>
+        <div class="field">
+          <label for="np-email">Email</label>
+          <input class="input" id="np-email" type="email" placeholder="name@mail.com" />
+        </div>
+        <div class="field span-2">
+          <label for="np-conditions">Known conditions <span class="hint">(comma separated, optional)</span></label>
+          <input class="input" id="np-conditions" placeholder="e.g. Hypertension, Asthma" />
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" type="button" data-close>Cancel</button>
+      <button class="btn btn-primary" type="submit">Save patient</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="js/icons.js"></script>
+<script src="js/store.js"></script>
+<script src="js/app.js"></script>
+<script>
+(function () {
+  App.requireAuth();
+  App.renderShell();
+
+  var searchInput = App.$('#patient-search');
+  var statusFilter = '';
+
+  function nextAppointment(patientId) {
+    var today = App.todayISO();
+    var upcoming = Store.list('appointments').filter(function (a) {
+      return a.patientId === patientId && a.date >= today && (a.status === 'Confirmed' || a.status === 'Pending');
+    }).sort(function (a, b) { return (a.date + a.time) < (b.date + b.time) ? -1 : 1; });
+    return upcoming[0] || null;
+  }
+
+  function render() {
+    var q = searchInput.value.trim().toLowerCase();
+    var patients = Store.list('patients').filter(function (p) {
+      if (statusFilter && p.status !== statusFilter) return false;
+      if (!q) return true;
+      var hay = (p.name + ' ' + p.code + ' ' + (p.conditions || []).join(' ')).toLowerCase();
+      return hay.indexOf(q) !== -1;
+    });
+
+    var tbody = App.$('#patients-tbody');
+    if (!patients.length) {
+      tbody.innerHTML = '<tr><td colspan="5"><div class="empty-state">' + icon('users') +
+        '<p>No patients match your search.</p></div></td></tr>';
+    } else {
+      tbody.innerHTML = patients.map(function (p) {
+        var next = nextAppointment(p.id);
+        var nextHtml = next
+          ? '<div>' + App.fmtDate(next.date) + '</div><div class="label-sm muted" style="font-weight:400;">' + App.fmtTime(next.time) + ' • ' + App.esc(next.type) + '</div>'
+          : '<span class="muted" style="font-style:italic;">None scheduled</span>';
+        return '<tr>' +
+          '<td><div class="row"><span class="avatar">' + App.esc(App.initials(p.name)) + '</span>' +
+          '<div><div style="font-weight:600;">' + App.esc(p.name) + '</div>' +
+          '<div class="label-sm muted" style="font-weight:400;">ID: ' + App.esc(p.code) + '</div></div></div></td>' +
+          '<td>' + nextHtml + '</td>' +
+          '<td><div>' + App.fmtDate(p.lastVisit) + '</div>' +
+          '<div class="label-sm muted" style="font-weight:400;">' + App.esc(p.lastVisitReason || '') + '</div></td>' +
+          '<td>' + App.chip(p.status) + '</td>' +
+          '<td class="text-right"><a class="btn btn-outline btn-sm" href="patient-profile.html?id=' + p.id + '">View patient</a></td>' +
+          '</tr>';
+      }).join('');
+    }
+
+    App.$('#patients-count').textContent = 'Showing ' + patients.length + ' of ' + Store.list('patients').length + ' patients';
+  }
+
+  searchInput.addEventListener('input', render);
+
+  App.$$('#status-filters .pill').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      App.$$('#status-filters .pill').forEach(function (b) { b.classList.remove('active'); });
+      btn.classList.add('active');
+      statusFilter = btn.getAttribute('data-status');
+      render();
+    });
+  });
+
+  // Add patient modal
+  App.$('#add-patient-btn').addEventListener('click', function () { App.openModal('add-patient-modal'); });
+  App.$$('#add-patient-modal [data-close]').forEach(function (b) {
+    b.addEventListener('click', function () { App.closeModal('add-patient-modal'); });
+  });
+
+  App.$('#add-patient-form').addEventListener('submit', function (e) {
+    var name = App.$('#np-name').value.trim();
+    var dob = App.$('#np-dob').value;
+    if (!name || !dob) { e.preventDefault(); return; }
+
+    var conditions = App.$('#np-conditions').value.split(',').map(function (s) { return s.trim(); }).filter(Boolean);
+    Store.add('patients', {
+      id: Store.uid('p'),
+      code: Store.newPatientCode(),
+      name: name,
+      gender: App.$('#np-gender').value,
+      dob: dob,
+      phone: App.$('#np-phone').value.trim(),
+      email: App.$('#np-email').value.trim(),
+      status: 'Active',
+      conditions: conditions,
+      medications: [],
+      vitals: {},
+      lastVisit: App.todayISO(),
+      lastVisitReason: 'Registration',
+      notes: []
+    });
+    e.target.reset();
+    App.toast('Patient "' + name + '" added.');
+    render();
+  });
+
+  // Quick action deep-link: patients.html?add=1
+  if (App.param('add')) App.openModal('add-patient-modal');
+
+  render();
+  hydrateIcons();
+})();
+</script>
+</body>
+</html>

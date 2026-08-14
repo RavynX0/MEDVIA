@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Provider Sign In - MEDVIA</title>
+<link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+<header class="auth-topbar">
+  <a class="brand-name" href="index.html" style="color:inherit;">MEDVIA</a>
+  <span class="label-md muted">Regional Healthcare Network</span>
+</header>
+
+<main class="auth-layout">
+  <!-- Left: sign-in form -->
+  <div class="auth-form-side">
+    <div class="auth-form">
+      <div>
+        <h1 class="headline-lg" style="margin-bottom:8px;">Welcome back</h1>
+        <p class="muted">Sign in to manage your patients and healthcare practice.</p>
+      </div>
+
+      <form id="signin-form" class="stack" novalidate>
+        <div class="field">
+          <label for="email">Professional email</label>
+          <input class="input" id="email" name="email" type="email" placeholder="name@practice.com" required />
+        </div>
+
+        <div class="field">
+          <label for="password">Password</label>
+          <div class="password-wrap">
+            <input class="input" id="password" name="password" type="password" placeholder="••••••••" required />
+            <button class="password-toggle" type="button" id="toggle-password" aria-label="Show password"></button>
+          </div>
+        </div>
+
+        <div class="row-between">
+          <label class="checkbox-row label-md muted">
+            <input type="checkbox" id="remember-me" /> Remember me
+          </label>
+          <a class="label-md" href="#" id="forgot-link" style="font-weight:600;">Forgot password?</a>
+        </div>
+
+        <p class="text-error label-md" id="signin-error" hidden></p>
+
+        <button class="btn btn-primary btn-block" type="submit">Sign in</button>
+        <button class="btn btn-outline btn-block" type="button" id="apply-btn">Apply to join MEDVIA</button>
+      </form>
+
+      <div class="banner">
+        <span data-icon="info"></span>
+        <p>Healthcare provider accounts are verified before access to patient and referral features is granted. This ensures security and compliance. <strong>Demo:</strong> enter any email and password to sign in.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right: decorative visual (offline, pure CSS) -->
+  <div class="auth-visual-side">
+    <div class="auth-visual">
+      <svg class="icon" style="width:64px;height:64px;stroke-width:1.5;" viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+      <h2 class="headline-md">Care that connects the region</h2>
+      <p class="muted" style="max-width:360px;">Referrals, appointments, and patient records for providers across the MEDVIA regional healthcare network.</p>
+    </div>
+  </div>
+</main>
+
+<script src="js/icons.js"></script>
+<script src="js/store.js"></script>
+<script src="js/app.js"></script>
+<script>
+(function () {
+  // Already signed in? Go straight to the dashboard.
+  if (App.session()) { location.replace('dashboard.html'); return; }
+
+  hydrateIcons();
+
+  var pwd = App.$('#password');
+  var toggle = App.$('#toggle-password');
+  toggle.innerHTML = icon('eye');
+  toggle.addEventListener('click', function () {
+    var show = pwd.type === 'password';
+    pwd.type = show ? 'text' : 'password';
+    toggle.innerHTML = icon(show ? 'eye-off' : 'eye');
+  });
+
+  App.$('#signin-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var email = App.$('#email').value.trim();
+    var password = App.$('#password').value;
+    var error = App.$('#signin-error');
+
+    if (!email || !password) {
+      error.textContent = 'Please enter your email and password.';
+      error.hidden = false;
+      return;
+    }
+    error.hidden = true;
+
+    // If this email has a pending or rejected credential application, keep them
+    // out of the dashboard until a reviewer has approved them. (Demo shortcut:
+    // an email starting with "verified" simulates an approved reviewer sign-off.)
+    var app = Store.findApplication(email);
+    var isDemoVerified = email.toLowerCase().indexOf('verified') === 0;
+    if (app && app.status !== 'verified' && !isDemoVerified) {
+      location.href = 'provider-verification-pending.html?email=' + encodeURIComponent(email);
+      return;
+    }
+
+    App.signIn(email, App.$('#remember-me').checked);
+    location.href = 'dashboard.html';
+  });
+
+  App.$('#apply-btn').addEventListener('click', function () {
+    location.href = 'provider-sign-up.html';
+  });
+  App.$('#forgot-link').addEventListener('click', function (e) {
+    e.preventDefault();
+    App.toast('Password reset is not available in this demo.');
+  });
+})();
+</script>
+</body>
+</html>

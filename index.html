@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>MEDVIA — Regional Healthcare Network</title>
+<link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+<header class="auth-topbar">
+  <span class="brand-name">MEDVIA</span>
+  <span class="label-md muted">Regional Healthcare Network</span>
+</header>
+
+<main class="welcome-main">
+  <p class="label-md text-primary uppercase" style="margin-bottom:12px;">Regional Healthcare Network</p>
+  <h1 class="headline-lg">How are you using MEDVIA today?</h1>
+  <p class="muted">Choose an option below. You can sign out and switch anytime.</p>
+
+  <div class="role-cards">
+    <a class="role-card" href="patient-sign-in.html">
+      <div class="role-icon" data-icon="user"></div>
+      <h2>I'm a Patient</h2>
+      <p>Search verified specialists and hospitals, book appointments, and track your referrals and care history.</p>
+      <span class="role-cta">Continue as a patient <span data-icon="arrow-left" data-icon-class="icon-sm" style="transform:rotate(180deg);"></span></span>
+    </a>
+
+    <a class="role-card" href="provider-sign-in.html">
+      <div class="role-icon" data-icon="shield-check"></div>
+      <h2>I'm a Healthcare Provider</h2>
+      <p>Manage patients, referrals, and appointments. New providers go through credential verification before seeing patients.</p>
+      <span class="role-cta">Continue as a provider <span data-icon="arrow-left" data-icon-class="icon-sm" style="transform:rotate(180deg);"></span></span>
+    </a>
+  </div>
+</main>
+
+<script src="js/icons.js"></script>
+<script>hydrateIcons();</script>
+</body>
+</html>

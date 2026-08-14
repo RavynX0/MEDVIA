@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Hospitals - MEDVIA</title>
+<link rel="stylesheet" href="css/styles.css" />
+</head>
+<body data-page="find-care">
+<div class="layout">
+  <aside class="sidebar" id="sidebar"></aside>
+  <div class="main">
+    <header id="mobile-header"></header>
+    <main class="page">
+      <section class="page-header">
+        <div>
+          <h2 class="headline-lg" style="margin-bottom:4px;">Hospitals</h2>
+          <p class="muted">Accredited hospitals across our East Africa network.</p>
+        </div>
+      </section>
+
+      <div class="search-box" style="max-width:420px;">
+        <span class="icon" data-icon="search"></span>
+        <input class="input" id="search-input" placeholder="Search by hospital or country..." />
+      </div>
+
+      <section class="entity-grid" id="results" style="margin-top:16px;"></section>
+    </main>
+  </div>
+</div>
+<nav id="bottom-nav"></nav>
+
+<script src="js/icons.js"></script>
+<script src="js/store.js"></script>
+<script src="js/app.js"></script>
+<script src="js/patient.js"></script>
+<script>
+(function () {
+  var patient = Patient.requireAuth();
+  if (!patient) return;
+  Patient.renderShell(patient);
+
+  var hospitals = Store.list('hospitals');
+
+  function render() {
+    var q = App.$('#search-input').value.trim().toLowerCase();
+    var results = hospitals.filter(function (h) {
+      if (!q) return true;
+      return (h.name + ' ' + h.location).toLowerCase().indexOf(q) !== -1;
+    });
+    var container = App.$('#results');
+    if (!results.length) {
+      container.innerHTML = '<div class="empty-state" style="grid-column:1/-1;">' + icon('building') + '<p>No hospitals match your search.</p></div>';
+      return;
+    }
+    container.innerHTML = results.map(function (h) {
+      return '<div class="entity-card">' +
+        '<div class="row-between"><div class="entity-icon">' + icon('building') + '</div>' +
+        (h.accredited ? '<span class="chip chip-green">Accredited</span>' : '') + '</div>' +
+        '<h3 class="headline-sm">' + App.esc(h.name) + '</h3>' +
+        '<div class="row label-sm muted" style="gap:6px;font-weight:400;">' + icon('map-pin', 'icon-sm') + '<span>' + App.esc(h.location) + '</span></div>' +
+        '<p class="label-sm muted" style="font-weight:400;">' + h.beds + ' beds</p>' +
+        '<div class="row wrap" style="gap:6px;">' + h.specialties.map(function (s) { return '<span class="pill" style="cursor:default;">' + App.esc(s) + '</span>'; }).join('') + '</div>' +
+        '<a class="btn btn-outline btn-sm" href="find-care.html?q=' + encodeURIComponent(h.name) + '">See Specialists Here</a>' +
+        '</div>';
+    }).join('');
+  }
+
+  var t;
+  App.$('#search-input').addEventListener('input', function () { clearTimeout(t); t = setTimeout(render, 150); });
+  render();
+})();
+</script>
+</body>
+</html>

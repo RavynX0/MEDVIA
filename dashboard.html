@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Provider Dashboard - MEDVIA</title>
+<link rel="stylesheet" href="css/styles.css" />
+</head>
+<body data-page="dashboard">
+<div class="layout">
+  <aside class="sidebar" id="sidebar"></aside>
+
+  <div class="main">
+    <header id="mobile-header"></header>
+
+    <main class="page">
+      <!-- Header -->
+      <section class="page-header">
+        <div>
+          <h2 class="headline-lg" id="greeting" style="margin-bottom:4px;">Good morning</h2>
+          <p class="muted">Here is your schedule and activity for today.</p>
+        </div>
+        <div class="label-md muted card" style="padding:10px 16px;" id="today-date"></div>
+      </section>
+
+      <!-- Overview stats -->
+      <section class="stat-grid">
+        <div class="stat-card">
+          <div class="stat-label"><span data-icon="calendar"></span> Appointments</div>
+          <div class="stat-value" id="stat-appts">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label"><span data-icon="users"></span> Patients</div>
+          <div class="stat-value" id="stat-patients">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label"><span data-icon="forum"></span> Consultations</div>
+          <div class="stat-value" id="stat-consults">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label"><span data-icon="referral"></span> Referrals</div>
+          <div class="stat-value" id="stat-referrals">0</div>
+        </div>
+      </section>
+
+      <div class="grid-2-1">
+        <!-- Today's appointments -->
+        <section class="card">
+          <div class="card-header">
+            <h3 class="card-title">Today's Appointments</h3>
+            <a class="btn btn-ghost btn-sm" href="appointments.html">View All</a>
+          </div>
+          <ul id="today-appointments"></ul>
+        </section>
+
+        <!-- Side column -->
+        <div class="stack">
+          <section class="card card-pad">
+            <h3 class="headline-sm" style="margin-bottom:16px;">Quick Actions</h3>
+            <div class="quick-actions">
+              <a class="quick-action" href="patients.html?add=1"><span data-icon="user-plus"></span>Add Patient</a>
+              <a class="quick-action" href="referrals.html?new=1"><span data-icon="send"></span>Create Referral</a>
+              <a class="quick-action" href="specialists.html"><span data-icon="search"></span>Find Specialist</a>
+              <a class="quick-action" href="appointments.html"><span data-icon="calendar"></span>Appointments</a>
+            </div>
+          </section>
+
+          <section class="card card-pad">
+            <h3 class="headline-sm" style="margin-bottom:16px;">Needs Attention</h3>
+            <ul class="stack" id="needs-attention" style="gap:8px;"></ul>
+          </section>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+<nav id="bottom-nav"></nav>
+
+<script src="js/icons.js"></script>
+<script src="js/store.js"></script>
+<script src="js/app.js"></script>
+<script>
+(function () {
+  App.requireAuth();
+  App.renderShell();
+
+  var profile = Store.profile();
+  var hour = new Date().getHours();
+  var greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
+  App.$('#greeting').textContent = greeting + ', ' + profile.name;
+
+  var now = new Date();
+  App.$('#today-date').textContent = now.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric', year: 'numeric' });
+
+  var today = App.todayISO();
+  var appointments = Store.list('appointments');
+  var todayAppts = appointments.filter(function (a) { return a.date === today && a.status !== 'Cancelled'; })
+    .sort(function (a, b) { return a.time < b.time ? -1 : 1; });
+
+  // Stats
+  App.$('#stat-appts').textContent = todayAppts.length;
+  App.$('#stat-patients').textContent = Store.list('patients').length;
+  App.$('#stat-consults').textContent = todayAppts.filter(function (a) { return a.type === 'Online'; }).length;
+  App.$('#stat-referrals').textContent = Store.list('referrals').filter(function (r) {
+    return r.status === 'Sent' || r.status === 'Under Review';
+  }).length;
+
+  // Today's appointment list
+  var list = App.$('#today-appointments');
+  if (!todayAppts.length) {
+    list.innerHTML = '<li class="empty-state">' + icon('calendar') + '<p>No appointments scheduled for today.</p></li>';
+  } else {
+    list.innerHTML = todayAppts.map(function (a) {
+      var p = Store.patient(a.patientId);
+      return '<li class="list-row">' +
+        '<div class="meta">' +
+        '<div class="label-md muted" style="width:72px;">' + App.fmtTime(a.time) + '</div>' +
+        '<div><p style="font-weight:600;">' + App.esc(p ? p.name : 'Unknown') + '</p>' +
+        '<p class="label-sm muted" style="font-weight:400;">' + App.esc(a.reason) + ' • ' + App.esc(a.specialty) + '</p></div>' +
+        '</div>' +
+        '<a class="btn btn-outline btn-sm" href="patient-profile.html?id=' + a.patientId + '">View</a>' +
+        '</li>';
+    }).join('');
+  }
+
+  // Needs attention: follow-up patients + referrals under review
+  var items = [];
+  Store.list('patients').forEach(function (p) {
+    if (p.status === 'Follow-up') {
+      var note = p.notes && p.notes[0] ? p.notes[0].text : 'Needs a follow-up.';
+      items.push({ warn: true, title: p.name, sub: note, href: 'patient-profile.html?id=' + p.id });
+    }
+  });
+  Store.list('referrals').forEach(function (r) {
+    if (r.status === 'Under Review') {
+      items.push({ warn: false, title: Store.patientName(r.patientId), sub: 'Referral pending review (' + r.specialty + ')', href: 'referral-details.html?id=' + encodeURIComponent(r.id) });
+    }
+  });
+
+  var attention = App.$('#needs-attention');
+  if (!items.length) {
+    attention.innerHTML = '<li class="muted label-md">Nothing needs attention right now.</li>';
+  } else {
+    attention.innerHTML = items.slice(0, 4).map(function (it) {
+      var cls = it.warn ? 'banner banner-red' : 'banner';
+      var ic = it.warn ? 'warning' : 'clock';
+      return '<li><a class="' + cls + '" style="display:flex;" href="' + it.href + '">' + icon(ic) +
+        '<span><strong class="label-md" style="color:var(--on-surface);">' + App.esc(it.title) + '</strong><br />' +
+        '<span class="label-sm" style="font-weight:400;">' + App.esc(it.sub) + '</span></span></a></li>';
+    }).join('');
+  }
+
+  hydrateIcons();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Home - MEDVIA</title>
+<link rel="stylesheet" href="css/styles.css" />
+</head>
+<body data-page="home">
+<div class="layout">
+  <aside class="sidebar" id="sidebar"></aside>
+  <div class="main">
+    <header id="mobile-header"></header>
+    <main class="page">
+      <section class="page-header">
+        <div>
+          <h2 class="headline-lg" id="greeting" style="margin-bottom:4px;">Welcome back</h2>
+          <p class="muted">Find care, manage appointments, and track referrals — all in one place.</p>
+        </div>
+      </section>
+
+      <section class="search-hero">
+        <p class="label-md text-primary uppercase" style="margin-bottom:8px;">Find Care</p>
+        <h3 class="headline-md" style="margin-bottom:16px;">What kind of care do you need?</h3>
+        <form id="hero-search" class="row" style="gap:12px;">
+          <div class="search-box">
+            <span class="icon" data-icon="search"></span>
+            <input class="input" id="hero-search-input" placeholder="e.g. Cardiology, Dr. Osei, Nairobi Hospital" />
+          </div>
+          <button class="btn btn-primary" type="submit">Search</button>
+        </form>
+      </section>
+
+      <section class="stat-grid">
+        <div class="stat-card">
+          <div class="stat-label"><span data-icon="calendar"></span> Upcoming Appointments</div>
+          <div class="stat-value" id="stat-upcoming">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label"><span data-icon="referral"></span> Active Referrals</div>
+          <div class="stat-value" id="stat-referrals">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label"><span data-icon="stethoscope"></span> Specialists Available</div>
+          <div class="stat-value" id="stat-specialists">0</div>
+        </div>
+      </section>
+
+      <div class="grid-2-1">
+        <section class="card">
+          <div class="card-header">
+            <h3 class="card-title">Your Next Appointments</h3>
+            <a class="btn btn-ghost btn-sm" href="patient-appointments.html">View All</a>
+          </div>
+          <ul id="upcoming-list"></ul>
+        </section>
+
+        <div class="stack">
+          <section class="card card-pad">
+            <h3 class="headline-sm" style="margin-bottom:16px;">Quick Actions</h3>
+            <div class="quick-actions">
+              <a class="quick-action" href="find-care.html"><span data-icon="search"></span>Find a Specialist</a>
+              <a class="quick-action" href="hospitals.html"><span data-icon="building"></span>Browse Hospitals</a>
+              <a class="quick-action" href="patient-referrals.html"><span data-icon="referral"></span>My Referrals</a>
+              <a class="quick-action" href="patient-appointments.html"><span data-icon="calendar"></span>Appointments</a>
+            </div>
+          </section>
+
+          <section class="card card-pad">
+            <h3 class="headline-sm" style="margin-bottom:16px;">Recent Referrals</h3>
+            <ul class="stack" id="recent-referrals" style="gap:8px;"></ul>
+          </section>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+<nav id="bottom-nav"></nav>
+
+<script src="js/icons.js"></script>
+<script src="js/store.js"></script>
+<script src="js/app.js"></script>
+<script src="js/patient.js"></script>
+<script>
+(function () {
+  var patient = Patient.requireAuth();
+  if (!patient) return;
+  Patient.renderShell(patient);
+
+  var hour = new Date().getHours();
+  var greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
+  App.$('#greeting').textContent = greeting + ', ' + patient.name.split(' ')[0];
+
+  var today = App.todayISO();
+  var appointments = Store.list('appointments').filter(function (a) { return a.patientId === patient.id; });
+  var upcoming = appointments.filter(function (a) { return a.date >= today && a.status !== 'Cancelled'; })
+    .sort(function (a, b) { return a.date < b.date ? -1 : 1; });
+  var referrals = Store.list('referrals').filter(function (r) { return r.patientId === patient.id; });
+  var activeReferrals = referrals.filter(function (r) { return r.status !== 'Completed' && r.status !== 'Declined'; });
+
+  App.$('#stat-upcoming').textContent = upcoming.length;
+  App.$('#stat-referrals').textContent = activeReferrals.length;
+  App.$('#stat-specialists').textContent = Store.list('specialists').filter(function (s) { return s.verified; }).length;
+
+  var list = App.$('#upcoming-list');
+  if (!upcoming.length) {
+    list.innerHTML = '<li class="empty-state">' + icon('calendar') + '<p>No upcoming appointments.</p><a class="btn btn-primary btn-sm" href="find-care.html">Find a Specialist</a></li>';
+  } else {
+    list.innerHTML = upcoming.slice(0, 5).map(function (a) {
+      return '<li class="list-row">' +
+        '<div class="meta">' +
+        '<div class="label-md muted" style="width:96px;">' + App.fmtDate(a.date) + '</div>' +
+        '<div><p style="font-weight:600;">' + App.esc(a.providerName || a.specialty) + '</p>' +
+        '<p class="label-sm muted" style="font-weight:400;">' + App.esc(a.reason) + ' • ' + App.esc(a.specialty) + '</p></div>' +
+        '</div>' + App.chip(a.status) +
+        '</li>';
+    }).join('');
+  }
+
+  var recent = App.$('#recent-referrals');
+  if (!referrals.length) {
+    recent.innerHTML = '<li class="muted label-md">No referrals yet.</li>';
+  } else {
+    recent.innerHTML = referrals.slice(0, 4).map(function (r) {
+      var sp = Store.specialist(r.specialistId);
+      return '<li><a class="banner" style="display:flex;" href="patient-referral-details.html?id=' + encodeURIComponent(r.id) + '">' + icon('referral') +
+        '<span><strong class="label-md" style="color:var(--on-surface);">' + App.esc(r.specialty) + '</strong><br />' +
+        '<span class="label-sm" style="font-weight:400;">' + (sp ? App.esc(sp.name) : 'Awaiting specialist assignment') + ' — ' + App.esc(r.status) + '</span></span></a></li>';
+    }).join('');
+  }
+
+  App.$('#hero-search').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var q = App.$('#hero-search-input').value.trim();
+    location.href = 'find-care.html' + (q ? '?q=' + encodeURIComponent(q) : '');
+  });
+})();
+</script>
+</body>
+</html>

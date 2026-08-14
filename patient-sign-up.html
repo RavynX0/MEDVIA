@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Create Account - MEDVIA</title>
+<link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+<header class="auth-topbar">
+  <a class="brand-name" href="index.html" style="color:inherit;">MEDVIA</a>
+  <span class="label-md muted">Regional Healthcare Network</span>
+</header>
+
+<main class="auth-layout">
+  <div class="auth-form-side">
+    <div class="auth-form">
+      <div>
+        <h1 class="headline-lg" style="margin-bottom:8px;">Create your account</h1>
+        <p class="muted">Search, book, and track appointments across our network.</p>
+      </div>
+
+      <form id="signup-form" class="stack" novalidate>
+        <div class="field">
+          <label for="name">Full name</label>
+          <input class="input" id="name" placeholder="Jane Wanjiku" required />
+        </div>
+        <div class="field">
+          <label for="email">Email</label>
+          <input class="input" id="email" type="email" placeholder="you@example.com" required />
+        </div>
+        <div class="field">
+          <label for="password">Password</label>
+          <input class="input" id="password" type="password" placeholder="Minimum 8 characters" minlength="8" required />
+        </div>
+        <div class="form-grid">
+          <div class="field">
+            <label for="dob">Date of birth</label>
+            <input class="input" id="dob" type="date" />
+          </div>
+          <div class="field">
+            <label for="gender">Gender</label>
+            <div class="select-wrap">
+              <select class="select" id="gender">
+                <option value="">Prefer not to say</option>
+                <option>Female</option><option>Male</option><option>Other</option>
+              </select>
+              <span class="icon" data-icon="chevron-down"></span>
+            </div>
+          </div>
+        </div>
+
+        <button class="btn btn-primary btn-block" type="submit">Create Account</button>
+      </form>
+
+      <p class="label-md muted text-center">Already have an account? <a href="patient-sign-in.html" style="font-weight:600;">Sign in</a></p>
+    </div>
+  </div>
+
+  <div class="auth-visual-side">
+    <div class="auth-visual">
+      <svg class="icon" style="width:64px;height:64px;stroke-width:1.5;" viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+      <h2 class="headline-md">Care that connects the region</h2>
+      <p class="muted" style="max-width:360px;">One account for verified specialists, hospitals, and your full care history.</p>
+    </div>
+  </div>
+</main>
+
+<script src="js/icons.js"></script>
+<script src="js/store.js"></script>
+<script src="js/app.js"></script>
+<script src="js/patient.js"></script>
+<script>
+(function () {
+  hydrateIcons();
+
+  App.$('#signup-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var email = App.$('#email').value.trim();
+    var existing = Store.findPatientByEmail(email);
+    var patient = existing || Store.createPatientAccount({
+      name: App.$('#name').value,
+      email: email,
+      dob: App.$('#dob').value,
+      gender: App.$('#gender').value
+    });
+    Patient.signIn(patient.id, true);
+    location.href = 'patient-home.html';
+  });
+})();
+</script>
+</body>
+</html>

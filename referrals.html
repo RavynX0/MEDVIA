@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Referral Management - MEDVIA</title>
+<link rel="stylesheet" href="css/styles.css" />
+</head>
+<body data-page="referrals">
+<div class="layout">
+  <aside class="sidebar" id="sidebar"></aside>
+
+  <div class="main">
+    <header id="mobile-header"></header>
+
+    <main class="page">
+      <section class="page-header">
+        <div>
+          <h1 class="headline-lg" style="margin-bottom:4px;">Referral Management</h1>
+          <p class="muted">Track, manage, and create patient referrals across the regional network.</p>
+        </div>
+        <div class="actions">
+          <button class="btn btn-primary" id="create-referral-btn"><span data-icon="send"></span> Create Referral</button>
+        </div>
+      </section>
+
+      <!-- Status tabs -->
+      <div class="tabs" id="status-tabs">
+        <button class="tab active" data-status="">All</button>
+        <button class="tab" data-status="Sent">Sent</button>
+        <button class="tab" data-status="Under Review">Under Review</button>
+        <button class="tab" data-status="Accepted">Accepted</button>
+        <button class="tab" data-status="Completed">Completed</button>
+      </div>
+
+      <!-- Filters -->
+      <section class="card card-pad row wrap" style="padding:16px;">
+        <div class="search-box">
+          <span data-icon="search"></span>
+          <input class="input" id="referral-search" placeholder="Search by patient, specialist, or ID..." />
+        </div>
+        <div class="select-wrap" style="min-width:180px;">
+          <select class="select" id="specialty-filter">
+            <option value="">All Specialties</option>
+          </select>
+          <span data-icon="chevron-down"></span>
+        </div>
+      </section>
+
+      <!-- Table -->
+      <section class="card">
+        <div class="table-wrap">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Patient</th>
+                <th>Specialty</th>
+                <th>Receiving Specialist / Hospital</th>
+                <th>Date Sent</th>
+                <th>Status</th>
+                <th class="text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="referrals-tbody"></tbody>
+          </table>
+        </div>
+        <div class="table-footer"><span id="referrals-count"></span></div>
+      </section>
+    </main>
+  </div>
+</div>
+<nav id="bottom-nav"></nav>
+
+<!-- Create referral dialog -->
+<dialog class="modal" id="create-referral-modal">
+  <form method="dialog" id="create-referral-form">
+    <div class="modal-header">
+      <h3 class="headline-sm">Create Referral</h3>
+      <button class="icon-btn" type="button" data-close><span data-icon="x"></span></button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="field span-2">
+          <label for="nr-patient">Patient</label>
+          <div class="select-wrap">
+            <select class="select" id="nr-patient" required></select>
+            <span data-icon="chevron-down"></span>
+          </div>
+        </div>
+        <div class="field">
+          <label for="nr-specialty">Specialty</label>
+          <div class="select-wrap">
+            <select class="select" id="nr-specialty"></select>
+            <span data-icon="chevron-down"></span>
+          </div>
+        </div>
+        <div class="field">
+          <label for="nr-priority">Priority</label>
+          <div class="select-wrap">
+            <select class="select" id="nr-priority">
+              <option>Routine</option>
+              <option>Urgent</option>
+            </select>
+            <span data-icon="chevron-down"></span>
+          </div>
+        </div>
+        <div class="field span-2">
+          <label for="nr-specialist">Specialist <span class="hint">(optional — leave unassigned to query the network)</span></label>
+          <div class="select-wrap">
+            <select class="select" id="nr-specialist">
+              <option value="">Unassigned — Regional Network Query</option>
+            </select>
+            <span data-icon="chevron-down"></span>
+          </div>
+        </div>
+        <div class="field span-2">
+          <label for="nr-reason">Reason for referral</label>
+          <textarea class="textarea" id="nr-reason" required placeholder="Describe the symptoms and what you are requesting..."></textarea>
+        </div>
+        <div class="field span-2">
+          <label for="nr-summary">Clinical summary <span class="hint">(optional)</span></label>
+          <textarea class="textarea" id="nr-summary" placeholder="Relevant history, medications, test results..."></textarea>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" type="button" data-close>Cancel</button>
+      <button class="btn btn-primary" type="submit">Send referral</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="js/icons.js"></script>
+<script src="js/store.js"></script>
+<script src="js/app.js"></script>
+<script>
+(function () {
+  App.requireAuth();
+  App.renderShell();
+
+  var SPECIALTIES = ['Cardiology', 'Neurology', 'Oncology', 'Orthopedics', 'Dermatology', 'General Practice'];
+  var statusFilter = '';
+
+  // Populate filters and form selects
+  var specialtyFilter = App.$('#specialty-filter');
+  SPECIALTIES.forEach(function (s) {
+    specialtyFilter.insertAdjacentHTML('beforeend', '<option>' + s + '</option>');
+    App.$('#nr-specialty').insertAdjacentHTML('beforeend', '<option>' + s + '</option>');
+  });
+  Store.list('patients').forEach(function (p) {
+    App.$('#nr-patient').insertAdjacentHTML('beforeend',
+      '<option value="' + p.id + '">' + App.esc(p.name) + ' (' + App.esc(p.code) + ')</option>');
+  });
+  Store.list('specialists').forEach(function (s) {
+    App.$('#nr-specialist').insertAdjacentHTML('beforeend',
+      '<option value="' + s.id + '">' + App.esc(s.name) + ' — ' + App.esc(s.specialty) + ', ' + App.esc(s.hospital) + '</option>');
+  });
+
+  function render() {
+    var q = App.$('#referral-search').value.trim().toLowerCase();
+    var spec = specialtyFilter.value;
+
+    var referrals = Store.list('referrals').filter(function (r) {
+      if (statusFilter && r.status !== statusFilter) return false;
+      if (spec && r.specialty !== spec) return false;
+      if (!q) return true;
+      var sp = Store.specialist(r.specialistId);
+      var hay = (Store.patientName(r.patientId) + ' ' + r.id + ' ' + r.specialty + ' ' + (sp ? sp.name + ' ' + sp.hospital : '')).toLowerCase();
+      return hay.indexOf(q) !== -1;
+    });
+
+    var tbody = App.$('#referrals-tbody');
+    if (!referrals.length) {
+      tbody.innerHTML = '<tr><td colspan="6"><div class="empty-state">' + icon('referral') +
+        '<p>No referrals match your filters.</p></div></td></tr>';
+    } else {
+      tbody.innerHTML = referrals.map(function (r) {
+        var p = Store.patient(r.patientId);
+        var sp = Store.specialist(r.specialistId);
+        var href = 'referral-details.html?id=' + encodeURIComponent(r.id);
+        return '<tr>' +
+          '<td><div style="font-weight:600;">' + App.esc(p ? p.name : 'Unknown') + '</div>' +
+          '<div class="label-sm muted" style="font-weight:400;">DOB: ' + (p ? App.fmtDate(p.dob) : '—') + '</div></td>' +
+          '<td>' + App.esc(r.specialty) + '</td>' +
+          '<td><div style="font-weight:500;">' + App.esc(sp ? sp.name : 'Unassigned') + '</div>' +
+          '<div class="label-sm muted row" style="font-weight:400;gap:4px;">' + icon(sp ? 'map-pin' : 'globe', 'icon-sm') + ' ' +
+          App.esc(sp ? sp.hospital : 'Regional Network Query') + '</div></td>' +
+          '<td>' + App.fmtDate(r.dateSent) + '</td>' +
+          '<td>' + App.chip(r.status) + '</td>' +
+          '<td class="text-right"><a class="btn btn-outline btn-sm" href="' + href + '">View</a></td>' +
+          '</tr>';
+      }).join('');
+    }
+
+    App.$('#referrals-count').textContent = 'Showing ' + referrals.length + ' of ' + Store.list('referrals').length + ' referrals';
+  }
+
+  App.$('#referral-search').addEventListener('input', render);
+  specialtyFilter.addEventListener('change', render);
+
+  App.$$('#status-tabs .tab').forEach(function (tab) {
+    tab.addEventListener('click', function () {
+      App.$$('#status-tabs .tab').forEach(function (t) { t.classList.remove('active'); });
+      tab.classList.add('active');
+      statusFilter = tab.getAttribute('data-status');
+      render();
+    });
+  });
+
+  // Create referral modal
+  App.$('#create-referral-btn').addEventListener('click', function () { App.openModal('create-referral-modal'); });
+  App.$$('#create-referral-modal [data-close]').forEach(function (b) {
+    b.addEventListener('click', function () { App.closeModal('create-referral-modal'); });
+  });
+
+  App.$('#create-referral-form').addEventListener('submit', function (e) {
+    var reason = App.$('#nr-reason').value.trim();
+    if (!reason) { e.preventDefault(); return; }
+
+    var specialistId = App.$('#nr-specialist').value || null;
+    var today = App.todayISO();
+    var referral = {
+      id: Store.newReferralId(),
+      patientId: App.$('#nr-patient').value,
+      specialty: App.$('#nr-specialty').value,
+      specialistId: specialistId,
+      priority: App.$('#nr-priority').value,
+      status: 'Sent',
+      dateSent: today,
+      reason: reason,
+      summary: App.$('#nr-summary').value.trim(),
+      events: [{ label: 'Created', date: today }]
+    };
+    referral.events.push({ label: specialistId ? 'Sent to Provider' : 'Sent to Network', date: today });
+    Store.add('referrals', referral);
+    e.target.reset();
+    App.toast('Referral ' + referral.id + ' sent.');
+    render();
+  });
+
+  // Deep links: ?new=1&patient=p1&specialist=s1
+  if (App.param('new')) {
+    var pre = App.param('patient');
+    if (pre) App.$('#nr-patient').value = pre;
+    var spPre = App.param('specialist');
+    if (spPre) {
+      App.$('#nr-specialist').value = spPre;
+      var sp = Store.specialist(spPre);
+      if (sp) App.$('#nr-specialty').value = sp.specialty;
+    }
+    App.openModal('create-referral-modal');
+  }
+
+  render();
+  hydrateIcons();
+})();
+</script>
+</body>
+</html>

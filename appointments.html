@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Appointments - MEDVIA</title>
+<link rel="stylesheet" href="css/styles.css" />
+</head>
+<body data-page="appointments">
+<div class="layout">
+  <aside class="sidebar" id="sidebar"></aside>
+
+  <div class="main">
+    <header id="mobile-header"></header>
+
+    <main class="page">
+      <section class="page-header">
+        <div>
+          <h1 class="headline-lg" style="margin-bottom:4px;">Appointments</h1>
+          <p class="muted">Manage consultations across your practice.</p>
+        </div>
+        <div class="actions">
+          <button class="btn btn-primary" id="new-appt-btn"><span data-icon="plus"></span> New Appointment</button>
+        </div>
+      </section>
+
+      <div class="tabs" id="appt-tabs">
+        <button class="tab" data-view="today">Today</button>
+        <button class="tab active" data-view="upcoming">Upcoming</button>
+        <button class="tab" data-view="completed">Completed</button>
+      </div>
+
+      <div class="grid-2-1">
+        <!-- Main list -->
+        <section class="card">
+          <div class="card-header">
+            <h3 class="card-title" id="list-title">Upcoming Consultations</h3>
+            <div class="search-box" style="max-width:280px;">
+              <span data-icon="search"></span>
+              <input class="input" id="appt-search" placeholder="Search appointments..." style="min-height:40px;" />
+            </div>
+          </div>
+          <div id="appt-list"></div>
+        </section>
+
+        <!-- Sidebar -->
+        <div class="stack">
+          <section class="card card-pad stack" style="gap:12px;">
+            <div class="row-between">
+              <h3 class="card-title"><span data-icon="clock"></span> Availability</h3>
+            </div>
+            <p class="muted">Your regular consultation hours.</p>
+            <div class="stack" style="gap:8px;" id="availability-list"></div>
+            <a class="btn btn-outline btn-block" href="profile.html">Manage Schedule</a>
+          </section>
+
+          <section class="card card-pad" style="background:var(--primary);color:var(--on-primary);border:none;">
+            <h3 class="headline-sm" style="margin-bottom:16px;">This Week</h3>
+            <div class="grid-2" style="gap:16px;">
+              <div>
+                <div class="headline-lg" id="week-total">0</div>
+                <div class="label-sm" style="opacity:0.8;">Total Appointments</div>
+              </div>
+              <div>
+                <div class="headline-lg" id="week-online">0</div>
+                <div class="label-sm" style="opacity:0.8;">Online Consults</div>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+<nav id="bottom-nav"></nav>
+
+<!-- New appointment dialog -->
+<dialog class="modal" id="new-appt-modal">
+  <form method="dialog" id="new-appt-form">
+    <div class="modal-header">
+      <h3 class="headline-sm">New Appointment</h3>
+      <button class="icon-btn" type="button" data-close><span data-icon="x"></span></button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="field span-2">
+          <label for="na-patient">Patient</label>
+          <div class="select-wrap">
+            <select class="select" id="na-patient" required></select>
+            <span data-icon="chevron-down"></span>
+          </div>
+        </div>
+        <div class="field">
+          <label for="na-date">Date</label>
+          <input class="input" id="na-date" type="date" required />
+        </div>
+        <div class="field">
+          <label for="na-time">Time</label>
+          <input class="input" id="na-time" type="time" required />
+        </div>
+        <div class="field">
+          <label for="na-type">Type</label>
+          <div class="select-wrap">
+            <select class="select" id="na-type">
+              <option>In-person</option>
+              <option>Online</option>
+            </select>
+            <span data-icon="chevron-down"></span>
+          </div>
+        </div>
+        <div class="field">
+          <label for="na-specialty">Specialty</label>
+          <div class="select-wrap">
+            <select class="select" id="na-specialty">
+              <option>General Practice</option>
+              <option>Cardiology</option>
+              <option>Neurology</option>
+              <option>Oncology</option>
+              <option>Orthopedics</option>
+              <option>Dermatology</option>
+            </select>
+            <span data-icon="chevron-down"></span>
+          </div>
+        </div>
+        <div class="field span-2">
+          <label for="na-reason">Reason</label>
+          <input class="input" id="na-reason" required placeholder="e.g. Follow-up, Initial Consult..." />
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" type="button" data-close>Cancel</button>
+      <button class="btn btn-primary" type="submit">Schedule</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="js/icons.js"></script>
+<script src="js/store.js"></script>
+<script src="js/app.js"></script>
+<script>
+(function () {
+  App.requireAuth();
+  App.renderShell();
+
+  var view = 'upcoming';
+
+  // Populate patient select
+  Store.list('patients').forEach(function (p) {
+    App.$('#na-patient').insertAdjacentHTML('beforeend',
+      '<option value="' + p.id + '">' + App.esc(p.name) + ' (' + App.esc(p.code) + ')</option>');
+  });
+  App.$('#na-date').value = App.todayISO();
+
+  // Availability widget from profile
+  App.$('#availability-list').innerHTML = Store.profile().availability.map(function (a) {
+    var off = a.hours === 'Unavailable';
+    return '<div class="row-between"><span class="label-md"' + (off ? ' style="opacity:0.5;"' : '') + '>' + a.day + '</span>' +
+      '<span class="muted"' + (off ? ' style="font-style:italic;"' : '') + '>' + a.hours + '</span></div>';
+  }).join('');
+
+  function weekStats() {
+    var now = new Date();
+    var start = new Date(now); start.setDate(now.getDate() - now.getDay() + 1); // Monday
+    var end = new Date(start); end.setDate(start.getDate() + 6);
+    var s = start.toISOString().slice(0, 10), e = end.toISOString().slice(0, 10);
+    var week = Store.list('appointments').filter(function (a) { return a.date >= s && a.date <= e && a.status !== 'Cancelled'; });
+    App.$('#week-total').textContent = week.length;
+    App.$('#week-online').textContent = week.filter(function (a) { return a.type === 'Online'; }).length;
+  }
+
+  function render() {
+    var q = App.$('#appt-search').value.trim().toLowerCase();
+    var today = App.todayISO();
+
+    var titles = { today: "Today's Consultations", upcoming: 'Upcoming Consultations', completed: 'Completed Consultations' };
+    App.$('#list-title').textContent = titles[view];
+
+    var appts = Store.list('appointments').filter(function (a) {
+      if (view === 'today') return a.date === today && a.status !== 'Cancelled' && a.status !== 'Completed';
+      if (view === 'upcoming') return a.date >= today && a.status !== 'Cancelled' && a.status !== 'Completed';
+      return a.status === 'Completed' || a.status === 'Cancelled';
+    }).filter(function (a) {
+      if (!q) return true;
+      var p = Store.patient(a.patientId);
+      return ((p ? p.name : '') + ' ' + a.reason + ' ' + a.specialty).toLowerCase().indexOf(q) !== -1;
+    }).sort(function (a, b) {
+      var ka = a.date + a.time, kb = b.date + b.time;
+      return view === 'completed' ? (ka < kb ? 1 : -1) : (ka < kb ? -1 : 1);
+    });
+
+    var list = App.$('#appt-list');
+    if (!appts.length) {
+      list.innerHTML = '<div class="empty-state">' + icon('calendar') + '<p>No appointments here.</p></div>';
+    } else {
+      list.innerHTML = appts.map(function (a) {
+        var p = Store.patient(a.patientId);
+        var typeIcon = a.type === 'Online' ? 'video' : 'building';
+        var actions = '';
+        if (a.status === 'Pending') actions += actBtn(a.id, 'Confirmed', 'Confirm');
+        if ((a.status === 'Confirmed' || a.status === 'Pending') && a.date <= App.todayISO()) actions += actBtn(a.id, 'Completed', 'Complete');
+        if (a.status === 'Confirmed' || a.status === 'Pending') actions += actBtn(a.id, 'Cancelled', 'Cancel', true);
+        return '<div class="list-row">' +
+          '<div class="meta">' +
+          '<span class="avatar avatar-lg">' + App.esc(App.initials(p ? p.name : '?')) + '</span>' +
+          '<div><h4 class="headline-sm" style="font-size:17px;"><a href="patient-profile.html?id=' + a.patientId + '" style="color:inherit;">' + App.esc(p ? p.name : 'Unknown') + '</a></h4>' +
+          '<div class="row label-sm muted" style="font-weight:400;gap:6px;flex-wrap:wrap;">' +
+          '<span>' + App.fmtDate(a.date) + ', ' + App.fmtTime(a.time) + '</span><span>•</span>' +
+          '<span class="uppercase" style="letter-spacing:0.05em;">' + App.esc(a.specialty) + '</span><span>•</span>' +
+          '<span>' + App.esc(a.reason) + '</span></div></div>' +
+          '</div>' +
+          '<div class="row" style="flex-wrap:wrap;justify-content:flex-end;">' +
+          '<span class="chip chip-neutral">' + icon(typeIcon, 'icon-sm') + ' ' + a.type + '</span>' +
+          App.chip(a.status) + actions +
+          '</div></div>';
+      }).join('');
+    }
+
+    App.$$('#appt-list [data-act]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        Store.update('appointments', b.getAttribute('data-id'), { status: b.getAttribute('data-act') });
+        App.toast('Appointment ' + b.getAttribute('data-act').toLowerCase() + '.');
+        render();
+        weekStats();
+      });
+    });
+
+    hydrateIcons();
+  }
+
+  function actBtn(id, status, label, danger) {
+    return '<button class="btn ' + (danger ? 'btn-danger' : 'btn-outline') + ' btn-sm" data-id="' + id + '" data-act="' + status + '">' + label + '</button>';
+  }
+
+  App.$('#appt-search').addEventListener('input', render);
+
+  App.$$('#appt-tabs .tab').forEach(function (tab) {
+    tab.addEventListener('click', function () {
+      App.$$('#appt-tabs .tab').forEach(function (t) { t.classList.remove('active'); });
+      tab.classList.add('active');
+      view = tab.getAttribute('data-view');
+      render();
+    });
+  });
+
+  // New appointment modal
+  App.$('#new-appt-btn').addEventListener('click', function () { App.openModal('new-appt-modal'); });
+  App.$$('#new-appt-modal [data-close]').forEach(function (b) {
+    b.addEventListener('click', function () { App.closeModal('new-appt-modal'); });
+  });
+  App.$('#new-appt-form').addEventListener('submit', function (e) {
+    var date = App.$('#na-date').value, time = App.$('#na-time').value, reason = App.$('#na-reason').value.trim();
+    if (!date || !time || !reason) { e.preventDefault(); return; }
+    Store.add('appointments', {
+      id: Store.uid('a'),
+      patientId: App.$('#na-patient').value,
+      date: date, time: time,
+      type: App.$('#na-type').value,
+      specialty: App.$('#na-specialty').value,
+      reason: reason,
+      status: 'Confirmed'
+    });
+    e.target.reset();
+    App.$('#na-date').value = App.todayISO();
+    App.toast('Appointment scheduled.');
+    render();
+    weekStats();
+  });
+
+  render();
+  weekStats();
+})();
+</script>
+</body>
+</html>

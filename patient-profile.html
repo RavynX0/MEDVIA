@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Patient Profile - MEDVIA</title>
+<link rel="stylesheet" href="css/styles.css" />
+</head>
+<body data-page="patients">
+<div class="layout">
+  <aside class="sidebar" id="sidebar"></aside>
+
+  <div class="main">
+    <header id="mobile-header"></header>
+
+    <main class="page">
+      <!-- Header -->
+      <section class="page-header">
+        <div class="row" style="align-items:flex-start;">
+          <a class="icon-btn" href="patients.html" title="Back to patients"><span data-icon="arrow-left"></span></a>
+          <div class="row">
+            <span class="avatar avatar-xl" id="pp-avatar"></span>
+            <div>
+              <h1 class="headline-lg" id="pp-name" style="margin-bottom:4px;"></h1>
+              <p class="muted" id="pp-meta"></p>
+              <div class="row" style="margin-top:8px;" id="pp-status"></div>
+            </div>
+          </div>
+        </div>
+        <div class="actions">
+          <button class="btn btn-outline" id="edit-patient-btn"><span data-icon="edit"></span> Edit details</button>
+          <a class="btn btn-primary" id="refer-link" href="#"><span data-icon="send"></span> Create referral</a>
+        </div>
+      </section>
+
+      <div class="grid-2-1">
+        <!-- Left column -->
+        <div class="stack">
+          <!-- Vitals + medications -->
+          <div class="grid-2">
+            <section class="card card-pad">
+              <div class="row-between" style="margin-bottom:16px;">
+                <h3 class="card-title"><span data-icon="heart"></span> Recent Vitals</h3>
+                <span class="label-sm muted" id="pp-vitals-date"></span>
+              </div>
+              <div class="vitals-grid" id="pp-vitals"></div>
+            </section>
+
+            <section class="card card-pad">
+              <h3 class="card-title" style="margin-bottom:16px;"><span data-icon="pill"></span> Medications</h3>
+              <ul class="stack" id="pp-medications" style="gap:12px;"></ul>
+            </section>
+          </div>
+
+          <!-- Contact & conditions -->
+          <section class="card card-pad">
+            <h3 class="card-title" style="margin-bottom:16px;"><span data-icon="info"></span> Patient Information</h3>
+            <div class="form-grid" id="pp-info"></div>
+          </section>
+
+          <!-- Clinical notes -->
+          <section class="card card-pad">
+            <div class="row-between" style="margin-bottom:16px;">
+              <h3 class="card-title"><span data-icon="file"></span> Clinical Notes</h3>
+            </div>
+            <form class="row" id="note-form" style="margin-bottom:16px;align-items:stretch;">
+              <input class="input grow" id="note-text" placeholder="Add a clinical note..." />
+              <button class="btn btn-primary" type="submit">Add note</button>
+            </form>
+            <ul class="stack" id="pp-notes" style="gap:12px;"></ul>
+          </section>
+        </div>
+
+        <!-- Right column -->
+        <div class="stack">
+          <section class="card card-pad">
+            <h3 class="card-title" style="margin-bottom:16px;"><span data-icon="referral"></span> Referrals</h3>
+            <div class="stack" id="pp-referrals" style="gap:12px;"></div>
+          </section>
+
+          <section class="card card-pad">
+            <h3 class="card-title" style="margin-bottom:16px;"><span data-icon="calendar"></span> Appointments</h3>
+            <ul class="stack" id="pp-appointments" style="gap:12px;"></ul>
+          </section>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+<nav id="bottom-nav"></nav>
+
+<!-- Edit patient dialog -->
+<dialog class="modal" id="edit-patient-modal">
+  <form method="dialog" id="edit-patient-form">
+    <div class="modal-header">
+      <h3 class="headline-sm">Edit Patient</h3>
+      <button class="icon-btn" type="button" data-close><span data-icon="x"></span></button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="field span-2">
+          <label for="ep-name">Full name</label>
+          <input class="input" id="ep-name" required />
+        </div>
+        <div class="field">
+          <label for="ep-phone">Phone</label>
+          <input class="input" id="ep-phone" />
+        </div>
+        <div class="field">
+          <label for="ep-email">Email</label>
+          <input class="input" id="ep-email" type="email" />
+        </div>
+        <div class="field">
+          <label for="ep-status">Status</label>
+          <div class="select-wrap">
+            <select class="select" id="ep-status">
+              <option>Active</option>
+              <option>Follow-up</option>
+              <option>Inactive</option>
+            </select>
+            <span data-icon="chevron-down"></span>
+          </div>
+        </div>
+        <div class="field span-2">
+          <label for="ep-conditions">Known conditions <span class="hint">(comma separated)</span></label>
+          <input class="input" id="ep-conditions" />
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" type="button" data-close>Cancel</button>
+      <button class="btn btn-primary" type="submit">Save changes</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="js/icons.js"></script>
+<script src="js/store.js"></script>
+<script src="js/app.js"></script>
+<script>
+(function () {
+  App.requireAuth();
+  App.renderShell();
+
+  var patientId = App.param('id');
+  var patient = Store.patient(patientId);
+
+  if (!patient) {
+    App.$('.page').innerHTML = '<div class="empty-state card card-pad">' + icon('users') +
+      '<h2 class="headline-sm">Patient not found</h2><p><a href="patients.html">Back to patients</a></p></div>';
+    return;
+  }
+
+  App.$('#refer-link').href = 'referrals.html?new=1&patient=' + patient.id;
+
+  function render() {
+    App.$('#pp-avatar').textContent = App.initials(patient.name);
+    App.$('#pp-name').textContent = patient.name;
+    App.$('#pp-meta').textContent = patient.gender + ' • ' + App.age(patient.dob) + ' years (DOB ' + App.fmtDate(patient.dob) + ') • ID: ' + patient.code;
+    App.$('#pp-status').innerHTML = App.chip(patient.status);
+
+    // Vitals
+    var vitals = patient.vitals || {};
+    var vitalDefs = [['Blood Pressure', vitals.bp], ['Heart Rate', vitals.hr], ['Weight', vitals.weight], ['Temp', vitals.temp]];
+    App.$('#pp-vitals').innerHTML = vitalDefs.map(function (v) {
+      return '<div class="vital-box"><div class="label">' + v[0] + '</div><div class="value">' + App.esc(v[1] || '—') + '</div></div>';
+    }).join('');
+    App.$('#pp-vitals-date').textContent = 'Last visit: ' + App.fmtDate(patient.lastVisit);
+
+    // Medications
+    var meds = patient.medications || [];
+    App.$('#pp-medications').innerHTML = meds.length
+      ? meds.map(function (m) {
+          return '<li class="row">' + icon('pill', 'icon-sm') +
+            '<div><div class="label-md">' + App.esc(m.name) + '</div>' +
+            '<div class="label-sm muted" style="font-weight:400;">' + App.esc(m.dose) + '</div></div></li>';
+        }).join('')
+      : '<li class="muted label-md">No current medications.</li>';
+
+    // Info grid
+    var conditions = (patient.conditions || []).length ? patient.conditions.join(', ') : 'None recorded';
+    App.$('#pp-info').innerHTML =
+      infoItem('Phone', patient.phone || '—') +
+      infoItem('Email', patient.email || '—') +
+      infoItem('Known conditions', conditions) +
+      infoItem('Last visit', App.fmtDate(patient.lastVisit) + (patient.lastVisitReason ? ' • ' + patient.lastVisitReason : ''));
+
+    // Notes
+    var notes = patient.notes || [];
+    App.$('#pp-notes').innerHTML = notes.length
+      ? notes.map(function (n) {
+          return '<li class="banner" style="align-items:flex-start;"><span>' + icon('file', 'icon-sm') + '</span>' +
+            '<span><span class="label-sm muted">' + App.fmtDate(n.date) + '</span><br />' +
+            '<span style="color:var(--on-surface);">' + App.esc(n.text) + '</span></span></li>';
+        }).join('')
+      : '<li class="muted label-md">No notes yet.</li>';
+
+    // Referrals
+    var refs = Store.list('referrals').filter(function (r) { return r.patientId === patient.id; });
+    App.$('#pp-referrals').innerHTML = refs.length
+      ? refs.map(function (r) {
+          var sp = Store.specialist(r.specialistId);
+          var done = r.status === 'Completed' || r.status === 'Accepted';
+          var width = r.status === 'Completed' ? 100 : r.status === 'Accepted' ? 75 : r.status === 'Under Review' ? 45 : 25;
+          return '<a class="banner" style="display:block;" href="referral-details.html?id=' + encodeURIComponent(r.id) + '">' +
+            '<div class="row-between"><strong class="label-md" style="color:var(--on-surface);">' + App.esc(r.specialty) + '</strong>' + App.chip(r.status) + '</div>' +
+            '<div class="label-sm" style="font-weight:400;margin:4px 0 8px;">' + App.esc(sp ? sp.name + ' • ' + sp.hospital : 'Unassigned • Regional Network') + '</div>' +
+            '<div class="progress' + (done ? ' full' : '') + '"><span style="width:' + width + '%;"></span></div>' +
+            '</a>';
+        }).join('')
+      : '<p class="muted label-md">No referrals for this patient.</p>';
+
+    // Appointments
+    var appts = Store.list('appointments').filter(function (a) { return a.patientId === patient.id; })
+      .sort(function (a, b) { return (a.date + a.time) < (b.date + b.time) ? 1 : -1; });
+    App.$('#pp-appointments').innerHTML = appts.length
+      ? appts.map(function (a) {
+          return '<li class="row-between"><div><div class="label-md">' + App.fmtDate(a.date) + ' • ' + App.fmtTime(a.time) + '</div>' +
+            '<div class="label-sm muted" style="font-weight:400;">' + App.esc(a.reason) + ' • ' + App.esc(a.type) + '</div></div>' +
+            App.chip(a.status) + '</li>';
+        }).join('')
+      : '<li class="muted label-md">No appointments recorded.</li>';
+
+    hydrateIcons();
+  }
+
+  function infoItem(label, value) {
+    return '<div><div class="label-sm muted">' + label + '</div><div>' + App.esc(value) + '</div></div>';
+  }
+
+  // Add note
+  App.$('#note-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var text = App.$('#note-text').value.trim();
+    if (!text) return;
+    patient.notes = patient.notes || [];
+    patient.notes.unshift({ date: App.todayISO(), text: text });
+    Store.save();
+    App.$('#note-text').value = '';
+    App.toast('Note added.');
+    render();
+  });
+
+  // Edit patient
+  App.$('#edit-patient-btn').addEventListener('click', function () {
+    App.$('#ep-name').value = patient.name;
+    App.$('#ep-phone').value = patient.phone || '';
+    App.$('#ep-email').value = patient.email || '';
+    App.$('#ep-status').value = patient.status;
+    App.$('#ep-conditions').value = (patient.conditions || []).join(', ');
+    App.openModal('edit-patient-modal');
+  });
+  App.$$('#edit-patient-modal [data-close]').forEach(function (b) {
+    b.addEventListener('click', function () { App.closeModal('edit-patient-modal'); });
+  });
+  App.$('#edit-patient-form').addEventListener('submit', function (e) {
+    var name = App.$('#ep-name').value.trim();
+    if (!name) { e.preventDefault(); return; }
+    Store.update('patients', patient.id, {
+      name: name,
+      phone: App.$('#ep-phone').value.trim(),
+      email: App.$('#ep-email').value.trim(),
+      status: App.$('#ep-status').value,
+      conditions: App.$('#ep-conditions').value.split(',').map(function (s) { return s.trim(); }).filter(Boolean)
+    });
+    App.toast('Patient updated.');
+    render();
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>

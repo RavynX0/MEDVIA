@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Referral Details - MEDVIA</title>
+<link rel="stylesheet" href="css/styles.css" />
+</head>
+<body data-page="referrals">
+<div class="layout">
+  <aside class="sidebar" id="sidebar"></aside>
+
+  <div class="main">
+    <header id="mobile-header"></header>
+
+    <main class="page">
+      <!-- Header -->
+      <section class="page-header">
+        <div>
+          <nav class="label-sm muted" style="margin-bottom:8px;">
+            <a href="referrals.html">Referrals</a> <span style="margin:0 4px;">›</span>
+            <strong id="rd-breadcrumb" style="color:var(--on-surface);"></strong>
+          </nav>
+          <div class="row">
+            <a class="icon-btn" href="referrals.html" title="Back"><span data-icon="arrow-left"></span></a>
+            <h2 class="headline-lg">Referral Details</h2>
+            <span id="rd-priority"></span>
+          </div>
+        </div>
+        <div class="actions">
+          <button class="btn btn-outline" onclick="window.print()"><span data-icon="print"></span> Print</button>
+          <span id="rd-actions"></span>
+        </div>
+      </section>
+
+      <div class="grid-2-1">
+        <!-- Main column -->
+        <div class="stack">
+          <!-- Overview -->
+          <section class="card card-pad">
+            <div class="grid-2">
+              <div class="row" style="align-items:flex-start;">
+                <span class="avatar avatar-lg avatar-neutral" id="rd-patient-avatar"></span>
+                <div>
+                  <p class="label-sm muted uppercase" style="margin-bottom:4px;">Patient</p>
+                  <h3 class="headline-sm" id="rd-patient-name"></h3>
+                  <p class="muted" id="rd-patient-meta"></p>
+                  <a class="label-md" id="rd-patient-link" href="#" style="font-weight:600;">View patient profile</a>
+                </div>
+              </div>
+              <div class="row" style="align-items:flex-start;">
+                <span class="avatar avatar-lg" id="rd-spec-avatar"><span data-icon="stethoscope"></span></span>
+                <div>
+                  <p class="label-sm muted uppercase" style="margin-bottom:4px;">Referred To</p>
+                  <h3 class="headline-sm" id="rd-spec-name"></h3>
+                  <p class="text-primary" id="rd-spec-hospital" style="font-weight:500;"></p>
+                  <p class="muted" id="rd-spec-detail"></p>
+                </div>
+              </div>
+            </div>
+            <hr class="divider" style="margin:24px 0;" />
+            <div class="form-grid" style="grid-template-columns:repeat(4,1fr);" id="rd-facts"></div>
+          </section>
+
+          <!-- Clinical information -->
+          <section class="card card-pad">
+            <h3 class="card-title" style="margin-bottom:16px;"><span data-icon="file"></span> Clinical Information</h3>
+            <div class="stack">
+              <div>
+                <h4 class="label-md" style="font-weight:700;margin-bottom:8px;">Reason for Referral</h4>
+                <p class="muted" id="rd-reason"></p>
+              </div>
+              <div>
+                <h4 class="label-md" style="font-weight:700;margin-bottom:8px;">Clinical Summary</h4>
+                <p class="muted" id="rd-summary"></p>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <!-- Sidebar column -->
+        <div class="stack">
+          <section class="card card-pad">
+            <h3 class="headline-sm" style="margin-bottom:24px;">Referral Journey</h3>
+            <div class="timeline" id="rd-timeline"></div>
+          </section>
+
+          <section class="banner banner-green" style="flex-direction:column;align-items:stretch;padding:24px;">
+            <div class="row" style="margin-bottom:8px;">
+              <span data-icon="info"></span>
+              <h3 class="label-md" style="font-weight:700;color:var(--on-surface);">What happens next?</h3>
+            </div>
+            <p id="rd-next-info" style="line-height:1.6;"></p>
+          </section>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+<nav id="bottom-nav"></nav>
+
+<script src="js/icons.js"></script>
+<script src="js/store.js"></script>
+<script src="js/app.js"></script>
+<script>
+(function () {
+  App.requireAuth();
+  App.renderShell();
+
+  var referral = Store.find('referrals', App.param('id'));
+  if (!referral) {
+    App.$('.page').innerHTML = '<div class="empty-state card card-pad">' + icon('referral') +
+      '<h2 class="headline-sm">Referral not found</h2><p><a href="referrals.html">Back to referrals</a></p></div>';
+    return;
+  }
+
+  var STEPS = ['Created', 'Sent', 'Under Review', 'Accepted', 'Completed'];
+
+  function statusIndex(status) {
+    if (status === 'Sent') return 1;
+    if (status === 'Under Review') return 2;
+    if (status === 'Accepted') return 3;
+    if (status === 'Completed') return 4;
+    if (status === 'Declined') return 2;
+    return 0;
+  }
+
+  function eventDate(label) {
+    var hit = (referral.events || []).filter(function (e) {
+      return e.label.toLowerCase().indexOf(label.toLowerCase()) !== -1;
+    }).pop();
+    return hit ? App.fmtDate(hit.date) : '';
+  }
+
+  function render() {
+    var patient = Store.patient(referral.patientId);
+    var sp = Store.specialist(referral.specialistId);
+
+    App.$('#rd-breadcrumb').textContent = referral.id;
+    App.$('#rd-priority').innerHTML = App.chip(referral.priority + ' Priority');
+    App.$('#rd-priority').firstChild.classList.add(referral.priority === 'Urgent' ? 'chip-red' : 'chip-green');
+
+    App.$('#rd-patient-avatar').textContent = App.initials(patient ? patient.name : '?');
+    App.$('#rd-patient-name').textContent = patient ? patient.name : 'Unknown';
+    App.$('#rd-patient-meta').textContent = patient
+      ? 'DOB: ' + App.fmtDate(patient.dob) + ' (' + App.age(patient.dob) + 'yo) • ID: ' + patient.code : '';
+    App.$('#rd-patient-link').href = patient ? 'patient-profile.html?id=' + patient.id : '#';
+
+    App.$('#rd-spec-name').textContent = sp ? sp.name : referral.specialty + ' (Unassigned)';
+    App.$('#rd-spec-hospital').textContent = sp ? sp.hospital : 'Regional Network Query';
+    App.$('#rd-spec-detail').textContent = sp ? sp.specialty + ' • ' + sp.country : 'Awaiting specialist assignment';
+
+    App.$('#rd-facts').innerHTML =
+      fact('Referral ID', referral.id) +
+      fact('Referring Provider', Store.profile().name) +
+      fact('Specialty', referral.specialty) +
+      fact('Status', referral.status);
+
+    App.$('#rd-reason').textContent = referral.reason || '—';
+    App.$('#rd-summary').textContent = referral.summary || '—';
+
+    // Timeline
+    var idx = statusIndex(referral.status);
+    var declined = referral.status === 'Declined';
+    App.$('#rd-timeline').innerHTML = STEPS.map(function (step, i) {
+      var cls = '', inner = '', date = '';
+      if (declined && i > idx) return '';
+      if (i < idx) { cls = 'done'; inner = icon('check', 'icon-sm'); }
+      else if (i === idx) { cls = 'current'; inner = icon('clock', 'icon-sm'); date = ''; }
+      var label = step;
+      if (declined && i === idx) { label = 'Declined'; }
+      var when = i <= idx ? eventDate(label === 'Sent' ? 'Sent' : label) : '';
+      return '<div class="timeline-step ' + cls + '">' +
+        '<div class="timeline-dot">' + inner + '</div>' +
+        '<div class="timeline-title">' + App.esc(label) + '</div>' +
+        (when ? '<div class="timeline-date">' + when + '</div>' : '') +
+        '</div>';
+    }).join('');
+
+    // Next info + actions
+    var next = {
+      'Sent': 'The referral has been sent. For <strong>' + referral.priority + '</strong> referrals, an acknowledgement typically takes <strong>1-2 business days</strong>.',
+      'Under Review': "The receiving specialist's office is reviewing the clinical notes. For <strong>" + referral.priority + '</strong> referrals, a response typically takes <strong>2-4 business days</strong>.',
+      'Accepted': 'The referral was accepted. The patient will be contacted directly to schedule their appointment.',
+      'Completed': 'This referral is complete. The specialist report has been returned to your practice.',
+      'Declined': 'This referral was declined. You can create a new referral to a different specialist from the Referrals page.'
+    };
+    App.$('#rd-next-info').innerHTML = next[referral.status] || '';
+
+    var actions = App.$('#rd-actions');
+    var buttons = [];
+    if (referral.status === 'Sent') buttons.push(btn('Mark Under Review', 'Under Review', 'btn-primary'));
+    if (referral.status === 'Under Review') {
+      buttons.push(btn('Accept', 'Accepted', 'btn-primary'));
+      buttons.push(btn('Decline', 'Declined', 'btn-danger'));
+    }
+    if (referral.status === 'Accepted') buttons.push(btn('Mark Completed', 'Completed', 'btn-primary'));
+    actions.innerHTML = buttons.join(' ');
+    App.$$('#rd-actions button').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var newStatus = b.getAttribute('data-status');
+        referral.status = newStatus;
+        referral.events = referral.events || [];
+        referral.events.push({ label: newStatus, date: App.todayISO() });
+        Store.save();
+        App.toast('Referral marked as ' + newStatus + '.');
+        render();
+      });
+    });
+
+    hydrateIcons();
+  }
+
+  function fact(label, value) {
+    return '<div><div class="label-sm muted">' + label + '</div><div style="font-weight:500;">' + App.esc(value) + '</div></div>';
+  }
+
+  function btn(text, status, cls) {
+    return '<button class="btn ' + cls + '" data-status="' + status + '">' + text + '</button>';
+  }
+
+  render();
+})();
+</script>
+</body>
+</html>

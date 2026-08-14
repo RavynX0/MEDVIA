@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Apply as a Provider - MEDVIA</title>
+<link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+<header class="auth-topbar">
+  <a class="brand-name" href="provider-sign-in.html" style="color:inherit;">MEDVIA</a>
+  <span class="label-md muted">Provider Application</span>
+</header>
+
+<main class="page" style="max-width:720px; margin:0 auto;">
+  <a class="label-md" href="provider-sign-in.html" style="display:inline-flex;align-items:center;gap:8px;font-weight:600;margin-bottom:8px;">
+    <span data-icon="arrow-left" data-icon-class="icon-sm"></span> Back to sign in
+  </a>
+
+  <section class="card card-pad">
+    <h1 class="headline-md" style="margin-bottom:8px;">Apply as a Healthcare Provider</h1>
+    <p class="muted" style="margin-bottom:24px;">MEDVIA verifies every provider's license and identity before they can see patients. This keeps the network trustworthy for the people using it.</p>
+
+    <div class="banner" style="margin-bottom:24px; align-items:flex-start;">
+      <span data-icon="shield-check" style="margin-top:2px;"></span>
+      <div>
+        <p class="label-md" style="font-weight:700; margin-bottom:10px;">What we check before approving your account</p>
+        <ul class="verify-checklist">
+          <li><span class="check-dot"><span data-icon="check" data-icon-class="icon-sm"></span></span> Your medical license number is cross-checked against the issuing country's medical board registry.</li>
+          <li><span class="check-dot"><span data-icon="check" data-icon-class="icon-sm"></span></span> Your government ID is matched against your license and application details.</li>
+          <li><span class="check-dot"><span data-icon="check" data-icon-class="icon-sm"></span></span> Your specialty certification and hospital affiliation are confirmed directly with the institution.</li>
+          <li><span class="check-dot"><span data-icon="check" data-icon-class="icon-sm"></span></span> A MEDVIA credentialing reviewer signs off manually — verification is never automatic.</li>
+        </ul>
+      </div>
+    </div>
+
+    <form id="apply-form" class="stack-lg" novalidate>
+      <div class="stack">
+        <h3 class="headline-sm">Personal details</h3>
+        <div class="form-grid">
+          <div class="field span-2">
+            <label for="fullName">Full legal name</label>
+            <input class="input" id="fullName" placeholder="Dr. Jane Wanjiru" required />
+          </div>
+          <div class="field">
+            <label for="email">Work email</label>
+            <input class="input" id="email" type="email" placeholder="you@hospital.org" required />
+          </div>
+          <div class="field">
+            <label for="phone">Phone number</label>
+            <input class="input" id="phone" type="tel" placeholder="+254 7XX XXX XXX" required />
+          </div>
+          <div class="field span-2">
+            <label for="country">Country of practice</label>
+            <div class="select-wrap">
+              <select class="select" id="country" required>
+                <option value="">Select country</option>
+                <option>Kenya</option><option>Uganda</option><option>Tanzania</option>
+                <option>Rwanda</option><option>Burundi</option><option>South Sudan</option>
+              </select>
+              <span class="icon" data-icon="chevron-down"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="stack">
+        <h3 class="headline-sm">Professional credentials</h3>
+        <div class="form-grid">
+          <div class="field">
+            <label for="licenseNumber">Medical license number</label>
+            <input class="input" id="licenseNumber" placeholder="e.g. KMPDC/12345" required />
+          </div>
+          <div class="field">
+            <label for="licenseAuthority">Issuing medical board</label>
+            <input class="input" id="licenseAuthority" placeholder="e.g. Kenya Medical Practitioners Board" required />
+          </div>
+          <div class="field">
+            <label for="specialty">Primary specialty</label>
+            <div class="select-wrap">
+              <select class="select" id="specialty" required>
+                <option value="">Select specialty</option>
+                <option>Cardiology</option><option>Neurology</option><option>Pediatrics</option>
+                <option>Oncology</option><option>Dermatology</option><option>Orthopedics</option>
+                <option>General Practice</option>
+              </select>
+              <span class="icon" data-icon="chevron-down"></span>
+            </div>
+          </div>
+          <div class="field">
+            <label for="yearsExperience">Years practicing</label>
+            <input class="input" id="yearsExperience" type="number" min="0" placeholder="e.g. 8" required />
+          </div>
+          <div class="field span-2">
+            <label for="hospital">Primary hospital / clinic affiliation</label>
+            <input class="input" id="hospital" placeholder="e.g. Nairobi Hospital" required />
+          </div>
+        </div>
+      </div>
+
+      <div class="stack">
+        <h3 class="headline-sm">Verification documents</h3>
+        <p class="label-sm muted" style="font-weight:400;">Accepted formats: PDF, JPG, PNG. Max 10MB each.</p>
+        <div class="file-field">
+          <label class="label-md" style="font-weight:600;" for="licenseDoc">Medical license certificate</label>
+          <input type="file" id="licenseDoc" accept=".pdf,.jpg,.jpeg,.png" required />
+          <span class="file-hint">A clear photo or scan of your current, unexpired license.</span>
+        </div>
+        <div class="file-field">
+          <label class="label-md" style="font-weight:600;" for="idDoc">Government-issued ID or passport</label>
+          <input type="file" id="idDoc" accept=".pdf,.jpg,.jpeg,.png" required />
+          <span class="file-hint">Used only to confirm your identity matches your license.</span>
+        </div>
+      </div>
+
+      <label class="checkbox-row label-md muted" style="align-items:flex-start;">
+        <input type="checkbox" id="attest" required style="margin-top:3px;" />
+        I confirm the information above is accurate and I consent to MEDVIA verifying it with the relevant medical board and institutions.
+      </label>
+
+      <button class="btn btn-primary btn-block" type="submit">Submit Application</button>
+    </form>
+  </section>
+</main>
+
+<script src="js/icons.js"></script>
+<script src="js/store.js"></script>
+<script src="js/app.js"></script>
+<script>
+(function () {
+  hydrateIcons();
+
+  App.$('#apply-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var btn = e.target.querySelector('button[type="submit"]');
+    btn.disabled = true;
+    btn.textContent = 'Submitting…';
+
+    var licenseFile = App.$('#licenseDoc').files[0];
+    var idFile = App.$('#idDoc').files[0];
+
+    var application = Store.submitApplication({
+      fullName: App.$('#fullName').value,
+      email: App.$('#email').value,
+      phone: App.$('#phone').value,
+      country: App.$('#country').value,
+      licenseNumber: App.$('#licenseNumber').value,
+      licenseAuthority: App.$('#licenseAuthority').value,
+      specialty: App.$('#specialty').value,
+      yearsExperience: App.$('#yearsExperience').value,
+      hospital: App.$('#hospital').value,
+      licenseDocName: licenseFile ? licenseFile.name : null,
+      idDocName: idFile ? idFile.name : null
+    });
+
+    location.href = 'provider-verification-pending.html?email=' + encodeURIComponent(application.email);
+  });
+})();
+</script>
+</body>
+</html>

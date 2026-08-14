@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>My Profile - MEDVIA</title>
+<link rel="stylesheet" href="css/styles.css" />
+</head>
+<body data-page="profile">
+<div class="layout">
+  <aside class="sidebar" id="sidebar"></aside>
+  <div class="main">
+    <header id="mobile-header"></header>
+    <main class="page">
+      <section class="page-header">
+        <div>
+          <h2 class="headline-lg" style="margin-bottom:4px;">My Profile</h2>
+          <p class="muted">Manage your personal and contact details.</p>
+        </div>
+      </section>
+
+      <div class="grid-2-1" style="grid-template-columns:1fr 2fr;">
+        <section class="card card-pad text-center stack" style="align-items:center;gap:12px;">
+          <span class="avatar avatar-xl" id="p-avatar" style="width:128px;height:128px;font-size:40px;"></span>
+          <div>
+            <h2 class="headline-md" id="p-name"></h2>
+            <p class="muted" id="p-email"></p>
+          </div>
+          <button class="btn btn-outline btn-block" id="signout-btn"><span data-icon="logout" data-icon-class="icon-sm"></span> Sign Out</button>
+        </section>
+
+        <section class="card card-pad">
+          <h3 class="headline-sm" style="margin-bottom:16px;">Personal Details</h3>
+          <form id="edit-form" class="stack">
+            <div class="form-grid">
+              <div class="field">
+                <label for="name">Full name</label>
+                <input class="input" id="name" required />
+              </div>
+              <div class="field">
+                <label for="email">Email</label>
+                <input class="input" id="email" type="email" required />
+              </div>
+              <div class="field">
+                <label for="phone">Phone</label>
+                <input class="input" id="phone" />
+              </div>
+              <div class="field">
+                <label for="dob">Date of birth</label>
+                <input class="input" id="dob" type="date" />
+              </div>
+              <div class="field">
+                <label for="gender">Gender</label>
+                <div class="select-wrap">
+                  <select class="select" id="gender">
+                    <option value="">Prefer not to say</option>
+                    <option>Female</option><option>Male</option><option>Other</option>
+                  </select>
+                  <span class="icon" data-icon="chevron-down"></span>
+                </div>
+              </div>
+            </div>
+            <button class="btn btn-primary" type="submit" style="align-self:flex-start;">Save Changes</button>
+          </form>
+        </section>
+      </div>
+    </main>
+  </div>
+</div>
+<nav id="bottom-nav"></nav>
+
+<script src="js/icons.js"></script>
+<script src="js/store.js"></script>
+<script src="js/app.js"></script>
+<script src="js/patient.js"></script>
+<script>
+(function () {
+  var patient = Patient.requireAuth();
+  if (!patient) return;
+  Patient.renderShell(patient);
+
+  function fill() {
+    App.$('#p-avatar').textContent = App.initials(patient.name);
+    App.$('#p-name').textContent = patient.name;
+    App.$('#p-email').textContent = patient.email;
+    App.$('#name').value = patient.name;
+    App.$('#email').value = patient.email;
+    App.$('#phone').value = patient.phone || '';
+    App.$('#dob').value = patient.dob || '';
+    App.$('#gender').value = patient.gender && patient.gender !== 'Not specified' ? patient.gender : '';
+  }
+  fill();
+
+  App.$('#edit-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    Store.update('patients', patient.id, {
+      name: App.$('#name').value,
+      email: App.$('#email').value,
+      phone: App.$('#phone').value,
+      dob: App.$('#dob').value,
+      gender: App.$('#gender').value || 'Not specified'
+    });
+    patient = Store.patient(patient.id);
+    fill();
+    Patient.renderShell(patient);
+    App.toast('Profile updated.');
+  });
+
+  App.$('#signout-btn').addEventListener('click', Patient.signOut);
+})();
+</script>
+</body>
+</html>

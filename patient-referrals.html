@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>My Referrals - MEDVIA</title>
+<link rel="stylesheet" href="css/styles.css" />
+</head>
+<body data-page="referrals">
+<div class="layout">
+  <aside class="sidebar" id="sidebar"></aside>
+  <div class="main">
+    <header id="mobile-header"></header>
+    <main class="page">
+      <section class="page-header">
+        <div>
+          <h2 class="headline-lg" style="margin-bottom:4px;">My Referrals</h2>
+          <p class="muted">Referrals your providers have sent to specialists on your behalf.</p>
+        </div>
+      </section>
+
+      <section class="card">
+        <ul id="ref-list"></ul>
+      </section>
+    </main>
+  </div>
+</div>
+<nav id="bottom-nav"></nav>
+
+<script src="js/icons.js"></script>
+<script src="js/store.js"></script>
+<script src="js/app.js"></script>
+<script src="js/patient.js"></script>
+<script>
+(function () {
+  var patient = Patient.requireAuth();
+  if (!patient) return;
+  Patient.renderShell(patient);
+
+  var referrals = Store.list('referrals').filter(function (r) { return r.patientId === patient.id; })
+    .sort(function (a, b) { return a.dateSent < b.dateSent ? 1 : -1; });
+
+  var list = App.$('#ref-list');
+  if (!referrals.length) {
+    list.innerHTML = '<li class="empty-state">' + icon('referral') + '<p>You have no referrals yet.</p></li>';
+  } else {
+    list.innerHTML = referrals.map(function (r) {
+      var sp = Store.specialist(r.specialistId);
+      return '<li class="list-row">' +
+        '<div class="meta">' +
+        '<div class="label-md muted" style="width:110px;">' + App.fmtDate(r.dateSent) + '</div>' +
+        '<div><p style="font-weight:600;">' + App.esc(r.specialty) + '</p>' +
+        '<p class="label-sm muted" style="font-weight:400;">' + App.esc(r.fromDoctorName || 'Your provider') + ' → ' + (sp ? App.esc(sp.name) : 'Awaiting assignment') + '</p></div>' +
+        '</div>' + App.chip(r.status) +
+        '<a class="btn btn-outline btn-sm" href="patient-referral-details.html?id=' + encodeURIComponent(r.id) + '">View</a>' +
+        '</li>';
+    }).join('');
+  }
+})();
+</script>
+</body>
+</html>

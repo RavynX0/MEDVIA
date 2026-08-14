@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Referral Details - MEDVIA</title>
+<link rel="stylesheet" href="css/styles.css" />
+</head>
+<body data-page="referrals">
+<div class="layout">
+  <aside class="sidebar" id="sidebar"></aside>
+  <div class="main">
+    <header id="mobile-header"></header>
+    <main class="page" id="main" style="display:none;">
+      <a class="label-md" href="patient-referrals.html" style="display:inline-flex;align-items:center;gap:8px;font-weight:600;">
+        <span data-icon="arrow-left" data-icon-class="icon-sm"></span> Back to referrals
+      </a>
+
+      <div class="grid-2-1">
+        <div class="stack-lg">
+          <section class="card card-pad">
+            <div class="row-between">
+              <div>
+                <p class="label-md text-primary uppercase" id="ref-id"></p>
+                <h1 class="headline-md" id="ref-specialty"></h1>
+              </div>
+              <span id="ref-status"></span>
+            </div>
+            <hr class="divider" />
+            <p class="label-md" style="font-weight:700;margin-bottom:6px;">Reason for referral</p>
+            <p class="muted" id="ref-reason"></p>
+          </section>
+
+          <section class="card card-pad">
+            <h3 class="headline-sm" style="margin-bottom:16px;">Journey</h3>
+            <div class="timeline" id="ref-timeline"></div>
+          </section>
+        </div>
+
+        <section class="card card-pad">
+          <h3 class="headline-sm" style="margin-bottom:12px;">Details</h3>
+          <div class="stack" style="gap:12px;">
+            <div><p class="label-md">Referred by</p><p class="muted" id="ref-from"></p></div>
+            <div><p class="label-md">Referred to</p><p class="muted" id="ref-to"></p></div>
+            <div><p class="label-md">Priority</p><p class="muted" id="ref-priority"></p></div>
+            <div><p class="label-md">Date sent</p><p class="muted" id="ref-date"></p></div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <main class="page" id="not-found" style="display:none;">
+      <div class="empty-state"><p>We couldn't find that referral.</p><a class="btn btn-primary btn-sm" href="patient-referrals.html">Back</a></div>
+    </main>
+  </div>
+</div>
+<nav id="bottom-nav"></nav>
+
+<script src="js/icons.js"></script>
+<script src="js/store.js"></script>
+<script src="js/app.js"></script>
+<script src="js/patient.js"></script>
+<script>
+(function () {
+  var patient = Patient.requireAuth();
+  if (!patient) return;
+  Patient.renderShell(patient);
+
+  var id = App.param('id');
+  var r = id ? Store.find('referrals', id) : null;
+
+  if (!r || r.patientId !== patient.id) { App.$('#not-found').style.display = 'block'; return; }
+  App.$('#main').style.display = 'block';
+
+  var sp = Store.specialist(r.specialistId);
+
+  App.$('#ref-id').textContent = r.id;
+  App.$('#ref-specialty').textContent = r.specialty;
+  App.$('#ref-status').innerHTML = App.chip(r.status);
+  App.$('#ref-reason').textContent = r.reason;
+  App.$('#ref-from').textContent = r.fromDoctorName || 'Your provider';
+  App.$('#ref-to').textContent = sp ? sp.name + ' (' + sp.hospital + ')' : 'Awaiting specialist assignment';
+  App.$('#ref-priority').textContent = r.priority;
+  App.$('#ref-date').textContent = App.fmtDate(r.dateSent);
+
+  App.$('#ref-timeline').innerHTML = r.events.map(function (ev, i) {
+    var isLast = i === r.events.length - 1;
+    var cls = isLast ? 'current' : 'done';
+    return '<div class="timeline-step ' + cls + '">' +
+      '<div class="timeline-dot">' + icon(isLast ? 'clock' : 'check', 'icon-sm') + '</div>' +
+      '<div class="timeline-title">' + App.esc(ev.label) + '</div>' +
+      '<div class="timeline-date">' + App.fmtDate(ev.date) + '</div>' +
+      '</div>';
+  }).join('');
+})();
+</script>
+</body>
+</html>

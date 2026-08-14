@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Application Submitted - MEDVIA</title>
+<link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+<header class="auth-topbar">
+  <a class="brand-name" href="provider-sign-in.html" style="color:inherit;">MEDVIA</a>
+  <span class="label-md muted">Provider Application</span>
+</header>
+
+<main class="page" style="max-width:640px; margin:0 auto;">
+  <section class="card card-pad confirm-state">
+    <div class="confirm-icon"><span data-icon="clock"></span></div>
+    <h1 class="headline-md" id="pendingTitle" style="margin-bottom:8px;">Application submitted</h1>
+    <p class="muted" id="pendingBody" style="margin-bottom:16px;">Your credentials are now with our verification team.</p>
+    <p style="margin-bottom:24px;"><span class="verify-badge verify-badge--pending"><span data-icon="clock" data-icon-class="icon-sm"></span> Pending verification</span></p>
+
+    <div class="banner" style="text-align:left; align-items:flex-start;">
+      <span data-icon="shield-check" style="margin-top:2px;"></span>
+      <div>
+        <p class="label-md" style="font-weight:700; margin-bottom:10px;">What happens next</p>
+        <ul class="verify-checklist">
+          <li><span class="check-dot"><span data-icon="check" data-icon-class="icon-sm"></span></span> We confirm your license number with your country's medical board.</li>
+          <li><span class="check-dot"><span data-icon="check" data-icon-class="icon-sm"></span></span> A credentialing reviewer checks your ID and uploaded documents.</li>
+          <li><span class="check-dot"><span data-icon="check" data-icon-class="icon-sm"></span></span> We verify your hospital affiliation directly with the institution.</li>
+          <li><span class="check-dot"><span data-icon="check" data-icon-class="icon-sm"></span></span> You'll get an email once approved — only then can you sign in and see patients.</li>
+        </ul>
+      </div>
+    </div>
+
+    <p class="label-md muted" style="margin-top:24px;">
+      Applying with a demo email that starts with "verified" (e.g. verified@medvia.org) simulates an
+      approved account, so you can preview the provider dashboard.
+    </p>
+  </section>
+</main>
+
+<script src="js/icons.js"></script>
+<script src="js/store.js"></script>
+<script src="js/app.js"></script>
+<script>
+(function () {
+  hydrateIcons();
+  var email = App.param('email');
+  var application = email ? Store.findApplication(email) : null;
+
+  if (!application) {
+    location.href = 'provider-sign-up.html';
+    return;
+  }
+
+  App.$('#pendingBody').textContent =
+    'We received your application for ' + application.fullName + ' (' + (application.specialty || 'specialty pending') +
+    '). Our team is verifying it now — this usually takes 2–3 business days.';
+})();
+</script>
+</body>
+</html>

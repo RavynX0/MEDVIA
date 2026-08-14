@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>My Professional Profile - MEDVIA</title>
+<link rel="stylesheet" href="css/styles.css" />
+</head>
+<body data-page="profile">
+<div class="layout">
+  <aside class="sidebar" id="sidebar"></aside>
+
+  <div class="main">
+    <header id="mobile-header"></header>
+
+    <main class="page">
+      <section class="page-header" style="border-bottom:1px solid var(--outline-variant);padding-bottom:16px;">
+        <div>
+          <h1 class="headline-lg text-primary" style="margin-bottom:4px;">My Professional Profile</h1>
+          <p class="muted">Manage your public directory information and clinical availability.</p>
+        </div>
+        <div class="actions">
+          <button class="btn btn-outline" id="edit-profile-btn"><span data-icon="edit"></span> Edit profile</button>
+          <button class="btn btn-danger" id="reset-data-btn"><span data-icon="trash"></span> Reset demo data</button>
+        </div>
+      </section>
+
+      <div class="grid-2-1" style="grid-template-columns:1fr 2fr;">
+        <!-- Identity card -->
+        <section class="card card-pad text-center stack" style="align-items:center;gap:12px;">
+          <span class="avatar avatar-xl" id="prof-avatar" style="width:128px;height:128px;font-size:40px;"></span>
+          <div>
+            <h2 class="headline-md" id="prof-name"></h2>
+            <p class="text-primary" id="prof-role" style="font-weight:500;"></p>
+          </div>
+          <span id="prof-verify-badge"></span>
+          <hr class="divider" style="width:100%;" />
+          <div class="stack" style="width:100%;text-align:left;gap:12px;">
+            <div class="row" style="align-items:flex-start;">
+              <span data-icon="shield-check"></span>
+              <div><p class="label-md">License</p><p class="muted" id="prof-license"></p></div>
+            </div>
+            <div class="row" style="align-items:flex-start;">
+              <span data-icon="map-pin"></span>
+              <div><p class="label-md">Primary Affiliation</p><p class="muted" id="prof-affiliation"></p></div>
+            </div>
+            <div class="row" style="align-items:flex-start;">
+              <span data-icon="mail"></span>
+              <div><p class="label-md">Clinical Contact</p><p class="muted" id="prof-email"></p></div>
+            </div>
+            <div class="row" style="align-items:flex-start;">
+              <span data-icon="phone"></span>
+              <div><p class="label-md">Office Desk</p><p class="muted" id="prof-phone"></p></div>
+            </div>
+          </div>
+          <button class="btn btn-ghost btn-block" id="signout-btn"><span data-icon="logout"></span> Sign Out</button>
+        </section>
+
+        <!-- Right column -->
+        <div class="stack">
+          <section class="card card-pad">
+            <h3 class="card-title" style="margin-bottom:16px;"><span data-icon="info"></span> About</h3>
+            <p class="muted" id="prof-about" style="line-height:1.7;"></p>
+          </section>
+
+          <div class="grid-2">
+            <section class="card card-pad">
+              <h3 class="card-title" style="margin-bottom:16px;"><span data-icon="stethoscope"></span> Specialties &amp; Focus</h3>
+              <div class="row wrap" id="prof-specialties" style="gap:8px;"></div>
+            </section>
+
+            <section class="card card-pad">
+              <h3 class="card-title" style="margin-bottom:16px;"><span data-icon="school"></span> Education &amp; Training</h3>
+              <ul class="stack" id="prof-education" style="gap:12px;"></ul>
+            </section>
+          </div>
+
+          <div class="grid-2">
+            <section class="card card-pad">
+              <div class="row-between" style="margin-bottom:16px;">
+                <h3 class="card-title"><span data-icon="clock"></span> Typical Availability</h3>
+                <span class="chip chip-green" id="prof-accepting"></span>
+              </div>
+              <div class="stack" style="gap:8px;" id="prof-availability"></div>
+            </section>
+
+            <section class="card card-pad">
+              <h3 class="card-title" style="margin-bottom:16px;"><span data-icon="translate"></span> Languages</h3>
+              <ul class="stack" id="prof-languages" style="gap:8px;"></ul>
+            </section>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+<nav id="bottom-nav"></nav>
+
+<!-- Edit profile dialog -->
+<dialog class="modal" id="edit-profile-modal">
+  <form method="dialog" id="edit-profile-form">
+    <div class="modal-header">
+      <h3 class="headline-sm">Edit Profile</h3>
+      <button class="icon-btn" type="button" data-close><span data-icon="x"></span></button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="field">
+          <label for="pf-name">Name</label>
+          <input class="input" id="pf-name" required />
+        </div>
+        <div class="field">
+          <label for="pf-role">Role / Title</label>
+          <input class="input" id="pf-role" />
+        </div>
+        <div class="field span-2">
+          <label for="pf-affiliation">Primary affiliation</label>
+          <input class="input" id="pf-affiliation" />
+        </div>
+        <div class="field">
+          <label for="pf-email">Email</label>
+          <input class="input" id="pf-email" type="email" />
+        </div>
+        <div class="field">
+          <label for="pf-phone">Phone</label>
+          <input class="input" id="pf-phone" />
+        </div>
+        <div class="field span-2">
+          <label for="pf-about">About</label>
+          <textarea class="textarea" id="pf-about"></textarea>
+        </div>
+        <div class="field span-2">
+          <label for="pf-specialties">Specialties <span class="hint">(comma separated)</span></label>
+          <input class="input" id="pf-specialties" />
+        </div>
+        <div class="field span-2 checkbox-row">
+          <input type="checkbox" id="pf-accepting" />
+          <label for="pf-accepting" style="margin:0;">Currently accepting new patients</label>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" type="button" data-close>Cancel</button>
+      <button class="btn btn-primary" type="submit">Save profile</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="js/icons.js"></script>
+<script src="js/store.js"></script>
+<script src="js/app.js"></script>
+<script>
+(function () {
+  App.requireAuth();
+  App.renderShell();
+
+  function render() {
+    var p = Store.profile();
+    App.$('#prof-avatar').textContent = App.initials(p.name);
+    App.$('#prof-name').textContent = p.name;
+    App.$('#prof-role').textContent = p.role;
+    App.$('#prof-affiliation').textContent = p.affiliation;
+    App.$('#prof-license').textContent = (p.licenseNumber || '—') + (p.licenseAuthority ? ' · ' + p.licenseAuthority : '');
+    App.$('#prof-verify-badge').innerHTML = p.verified
+      ? '<span class="verify-badge verify-badge--verified">' + icon('verified', 'icon-sm') + ' MEDVIA Verified Provider</span>'
+      : '<span class="verify-badge verify-badge--pending">' + icon('clock', 'icon-sm') + ' Verification Pending</span>';
+    App.$('#prof-email').textContent = p.email;
+    App.$('#prof-phone').textContent = p.phone;
+    App.$('#prof-about').textContent = p.about;
+
+    App.$('#prof-specialties').innerHTML = p.specialties.map(function (s) {
+      return '<span class="pill" style="cursor:default;">' + App.esc(s) + '</span>';
+    }).join('');
+
+    App.$('#prof-education').innerHTML = p.education.map(function (e) {
+      return '<li class="row" style="align-items:flex-start;">' + icon('school', 'icon-sm') +
+        '<div><p class="label-md">' + App.esc(e.title) + '</p>' +
+        '<p class="muted" style="font-size:14px;">' + App.esc(e.detail) + '</p></div></li>';
+    }).join('');
+
+    App.$('#prof-accepting').innerHTML = '<span class="dot"></span>' +
+      (p.acceptingPatients ? 'Accepting Patients' : 'Not Accepting Patients');
+    App.$('#prof-accepting').className = 'chip ' + (p.acceptingPatients ? 'chip-green' : 'chip-neutral');
+
+    App.$('#prof-availability').innerHTML = p.availability.map(function (a) {
+      var off = a.hours === 'Unavailable';
+      return '<div class="row-between" style="border-bottom:1px solid var(--surface-highest);padding-bottom:8px;">' +
+        '<span class="label-md"' + (off ? ' style="opacity:0.5;"' : '') + '>' + a.day + '</span>' +
+        '<span class="muted"' + (off ? ' style="font-style:italic;"' : '') + '>' + a.hours + '</span></div>';
+    }).join('');
+
+    App.$('#prof-languages').innerHTML = p.languages.map(function (l) {
+      return '<li class="row-between" style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:12px;">' +
+        '<span class="label-md">' + App.esc(l.name) + '</span>' +
+        '<span class="muted" style="font-size:14px;background:var(--surface-high);padding:2px 8px;border-radius:4px;">' + App.esc(l.level) + '</span></li>';
+    }).join('');
+
+    hydrateIcons();
+  }
+
+  App.$('#signout-btn').addEventListener('click', App.signOut);
+
+  App.$('#reset-data-btn').addEventListener('click', function () {
+    if (confirm('Reset all demo data? Patients, referrals, and appointments you added will be removed.')) {
+      Store.reset();
+      App.toast('Demo data reset.');
+      render();
+    }
+  });
+
+  App.$('#edit-profile-btn').addEventListener('click', function () {
+    var p = Store.profile();
+    App.$('#pf-name').value = p.name;
+    App.$('#pf-role').value = p.role;
+    App.$('#pf-affiliation').value = p.affiliation;
+    App.$('#pf-email').value = p.email;
+    App.$('#pf-phone').value = p.phone;
+    App.$('#pf-about').value = p.about;
+    App.$('#pf-specialties').value = p.specialties.join(', ');
+    App.$('#pf-accepting').checked = p.acceptingPatients;
+    App.openModal('edit-profile-modal');
+  });
+  App.$$('#edit-profile-modal [data-close]').forEach(function (b) {
+    b.addEventListener('click', function () { App.closeModal('edit-profile-modal'); });
+  });
+  App.$('#edit-profile-form').addEventListener('submit', function (e) {
+    var name = App.$('#pf-name').value.trim();
+    if (!name) { e.preventDefault(); return; }
+    Store.updateProfile({
+      name: name,
+      role: App.$('#pf-role').value.trim(),
+      affiliation: App.$('#pf-affiliation').value.trim(),
+      email: App.$('#pf-email').value.trim(),
+      phone: App.$('#pf-phone').value.trim(),
+      about: App.$('#pf-about').value.trim(),
+      specialties: App.$('#pf-specialties').value.split(',').map(function (s) { return s.trim(); }).filter(Boolean),
+      acceptingPatients: App.$('#pf-accepting').checked
+    });
+    App.toast('Profile updated.');
+    App.renderShell();
+    render();
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
